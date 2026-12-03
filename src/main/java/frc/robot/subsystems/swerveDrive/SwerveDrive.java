@@ -19,7 +19,6 @@ import edu.wpi.first.util.sendable.Sendable;
 import edu.wpi.first.util.sendable.SendableBuilder;
 
 import org.wpilib.util.Alert;
-import org.wpilib.util.Alert.AlertType;
 import org.wpilib.driverstation.Alliance;
 import org.wpilib.driverstation.DriverStationErrors;
 import org.wpilib.driverstation.MatchState;
@@ -131,8 +130,9 @@ public class SwerveDrive extends SubsystemBase implements IAimDriveState {
 
     // PathPlanner availability — see configureForAutoBuilder()
     private boolean pathPlannerAvailable = false;
-    private final Alert pathPlannerAlert =
-        new Alert("PathPlanner unavailable", AlertType.kError);
+    // Static: alert ids must be unique per process, and tests build several SwerveDrives.
+    private static final Alert pathPlannerAlert =
+        new Alert("pathPlannerUnavailable", "PathPlanner unavailable", Alert.Level.HIGH);
 
     // Dashboard tunables (under Drive/...)
     private final Dashboard.TunableNumber headingKpTunable, headingKiTunable, headingKdTunable;
