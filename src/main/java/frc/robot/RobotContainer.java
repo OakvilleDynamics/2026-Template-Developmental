@@ -196,7 +196,7 @@ public class RobotContainer {
 
         drive = new SwerveDrive(
             new SwerveModule[]{ flModule, frModule, blModule, brModule },
-            new CTREPigeon2Gyro(CANIDs.PIGEON2),
+            new CTREPigeon2Gyro(CANIDs.PIGEON2, CANIDs.CAN_PORT),
             WHEEL_BASE_IN, FRAME_IN, BUMPER_IN, WHEEL_DIAM_IN, HEADING_PID
         );
 
@@ -261,6 +261,7 @@ public class RobotContainer {
         IMotorIO driveMotor = IMotorIO.create(SwerveHardware
             .driveMotorConfig(SwerveConstants.DRIVE_MOTOR_TYPE, driveCanId, driveInverted,
                               drivePID, SwerveConstants.DRIVE_GEAR_RATIO)
+            .withCanPort(CANIDs.CAN_PORT)
             .withCanSignals(SwerveConstants.SIGNAL_UPDATE_HZ, SwerveConstants.SIGNAL_UPDATE_HZ_TEMP,
                             SwerveConstants.OPTIMIZE_CAN_UTILIZATION)
             .build());
@@ -269,6 +270,7 @@ public class RobotContainer {
             .steerMotorConfig(SwerveConstants.STEER_MOTOR_TYPE, steerCanId,
                               SwerveConstants.STEER_MOTOR_INVERTED,
                               steerPID, SwerveConstants.STEER_GEAR_RATIO)
+            .withCanPort(CANIDs.CAN_PORT)
             .withCanSignals(SwerveConstants.SIGNAL_UPDATE_HZ, SwerveConstants.SIGNAL_UPDATE_HZ_TEMP,
                             SwerveConstants.OPTIMIZE_CAN_UTILIZATION)
             .build());

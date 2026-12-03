@@ -153,7 +153,9 @@ public final class SwerveHardware {
                 "SwerveHardware: encoder inversion is only supported for THRIFTY_ANALOG, got " + type);
         switch (type) {
             case THRIFTY_ANALOG:   return new ThriftyAnalogEncoder(analogPort, offsetRot, inverted);
-            case CTRE_CANCODER:    return new CTRECANcoderEncoder(cancoderCanId, offsetRot);
+            // The CANcoder shares its module's steer motor CAN port
+            case CTRE_CANCODER:    return new CTRECANcoderEncoder(
+                                       cancoderCanId, steerMotor.getConfig().canPort, offsetRot);
             case REV_THROUGH_BORE: return new REVThroughBoreEncoder(steerMotor, offsetRot);
             default: throw new IllegalArgumentException("SwerveHardware: unsupported encoder type " + type);
         }

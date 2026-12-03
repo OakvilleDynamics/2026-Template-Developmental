@@ -1,5 +1,7 @@
 package frc.robot.constants;
 
+import org.wpilib.hardware.bus.CANPort;
+
 /**
  * Single source of truth for ALL CAN bus IDs.
  * Update this file when rewiring the robot — no other files need to change.
@@ -17,6 +19,10 @@ package frc.robot.constants;
  * <p>TODO: confirm all IDs match physical wiring before first deploy.
  */
 public final class CANIDs {
+
+    // ── CAN bus — SystemCore has multiple buses; every device must name one ──
+    // TODO: confirm which SystemCore CAN port the robot's devices are wired to
+    public static final CANPort CAN_PORT = CANPort.CAN_S0;
 
     // ── Swerve drive motors — Kraken X60 (TalonFX, Phoenix 6) ────────────────
     public static final int FL_DRIVE = 2;
