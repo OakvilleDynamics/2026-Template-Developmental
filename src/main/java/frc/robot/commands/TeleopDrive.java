@@ -194,8 +194,8 @@ public class TeleopDrive extends Command implements IAimDriveModes {
     @Override
     public void execute() {
 
-        double linScale = MathUtil.clamp(speedScale.get(),    0.0, 1.0);
-        double rotScale = MathUtil.clamp(rotationScale.get(), 0.0, 1.0);
+        double linScale = Math.clamp(speedScale.get(),    0.0, 1.0);
+        double rotScale = Math.clamp(rotationScale.get(), 0.0, 1.0);
 
         // ── Translation (field-relative) ──────────────────────────────────────
         double vxFtps = squareInput(applyDeadband(inputs.forward())) * linScale * SwerveConstants.MAX_DRIVE_SPEED_FPS;
@@ -206,8 +206,8 @@ public class TeleopDrive extends Command implements IAimDriveModes {
 
         // ── Center of rotation (linear, no squaring) ──────────────────────────
         // Inputs centered → CoR = (0,0) = robot center = pivot in place
-        double corXm = MathUtil.clamp(applyDeadband(inputs.corForward()) * corMaxX, -corMaxX, corMaxX);
-        double corYm = MathUtil.clamp(applyDeadband(inputs.corLeft())    * corMaxY, -corMaxY, corMaxY);
+        double corXm = Math.clamp(applyDeadband(inputs.corForward()) * corMaxX, -corMaxX, corMaxX);
+        double corYm = Math.clamp(applyDeadband(inputs.corLeft())    * corMaxY, -corMaxY, corMaxY);
 
         Translation2d centerOfRotation = new Translation2d(corXm, corYm);
 
