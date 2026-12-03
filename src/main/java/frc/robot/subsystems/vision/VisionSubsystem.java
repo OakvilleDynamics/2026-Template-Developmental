@@ -1,7 +1,7 @@
 package frc.robot.subsystems.vision;
 
-import edu.wpi.first.apriltag.AprilTag;
-import edu.wpi.first.apriltag.AprilTagFields;
+import org.wpilib.fields.FieldTag;
+import org.wpilib.fields.Fields;
 import org.wpilib.math.geometry.Pose3d;
 import org.wpilib.driverstation.DriverStation;
 import frc.lib.util.Dashboard;
@@ -92,10 +92,10 @@ public class VisionSubsystem extends SubsystemBase {
     // ─────────────────────────────────────────────────────────────────────────
 
     /**
-     * @param gameYearField  AprilTagFields enum for current game year.
+     * @param gameYearField  Fields enum for current game year.
      *                       Set once in RobotContainer — propagates everywhere.
      */
-    public VisionSubsystem(AprilTagFields gameYearField) {
+    public VisionSubsystem(Fields gameYearField) {
         fieldCal      = new AprilTagFieldCal(gameYearField);
         healthMonitor = new VisionHealthMonitor();
 
@@ -329,8 +329,8 @@ public class VisionSubsystem extends SubsystemBase {
         PhotonPipelineResult frontResult = frontCamera.getLatestResult();
         PhotonPipelineResult rearResult  = rearCamera.getLatestResult();
 
-        for (AprilTag tag : fieldCal.getAllBaseTags()) {
-            int tagId = tag.ID;
+        for (FieldTag tag : fieldCal.getAllBaseTags()) {
+            int tagId = tag.getID();
             Optional<Pose3d> baseline = fieldCal.getBaselineTagPose(tagId);
             if (baseline.isEmpty()) continue;
 

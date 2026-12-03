@@ -1,6 +1,6 @@
 package frc.robot;
 
-import edu.wpi.first.apriltag.AprilTagFields;
+import org.wpilib.fields.Fields;
 import org.wpilib.driverstation.Joystick;
 import org.wpilib.driverstation.XboxController;
 import org.wpilib.command2.Command;
@@ -54,12 +54,12 @@ public class RobotContainer {
      * Propagates everywhere through the constructor chain.
      *
      * <ul>
-     *   <li><b>2026 REBUILT</b>: AprilTagFields.kDefaultField (update when constant published)</li>
-     *   <li><b>2025 Reefscape</b>: AprilTagFields.k2025Reefscape</li>
-     *   <li><b>2024 Crescendo</b>: AprilTagFields.k2024Crescendo</li>
+     *   <li><b>2026 REBUILT</b>: Fields.DEFAULT_FIELD (FRC_2026_REBUILT_WELDED or _ANDY_MARK)</li>
+     *   <li><b>2025 Reefscape</b>: Fields.FRC_2025_REEFSCAPE_WELDED</li>
+     *   <li><b>2024 Crescendo</b>: Fields.FRC_2024_CRESCENDO</li>
      * </ul>
      */
-    private static final AprilTagFields GAME_YEAR_FIELD = AprilTagFields.kDefaultField;
+    private static final Fields GAME_YEAR_FIELD = Fields.DEFAULT_FIELD;
 
     //==========================================================================
     // Robot geometry — all in INCHES
