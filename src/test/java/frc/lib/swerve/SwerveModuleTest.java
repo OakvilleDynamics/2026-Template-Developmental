@@ -67,7 +67,8 @@ class SwerveModuleTest {
 
         /** Simulates an operator editing a gain on the dashboard. */
         void editGain(String gain, double value) {
-            Dashboard.tunable("Swerve/" + name + "/PID/" + gain, value);
+            // Returns the module's existing tunable for this key
+            Dashboard.tunable("Swerve/" + name + "/PID/" + gain, value).set(value);
         }
     }
 

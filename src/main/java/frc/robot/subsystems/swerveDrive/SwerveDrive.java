@@ -15,8 +15,8 @@ import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.geometry.Translation2d;
 import org.wpilib.math.kinematics.*;
 import org.wpilib.math.system.DCMotor;
-import edu.wpi.first.util.sendable.Sendable;
-import edu.wpi.first.util.sendable.SendableBuilder;
+import org.wpilib.telemetry.TelemetryLoggable;
+import org.wpilib.telemetry.TelemetryTable;
 
 import org.wpilib.util.Alert;
 import org.wpilib.driverstation.Alliance;
@@ -217,46 +217,6 @@ public class SwerveDrive extends SubsystemBase implements IAimDriveState {
         blendAlphaTunable = Dashboard.tunable("Drive/Blend Alpha", blendAlpha);
 
         publishGeometry();
-
-        // Add swerve module states to Elastic
-        Dashboard.log(
-            "Swerve Drive",
-            new Sendable() {
-            @Override
-            public void initSendable(SendableBuilder builder) {
-                builder.setSmartDashboardType("SwerveDrive");
-
-                builder.addDoubleProperty(
-                    "Front Left Angle", () -> modules[0].getState().angle.getDegrees(), null);
-                builder.addDoubleProperty(
-                    "Front Left Velocity",
-                    () -> modules[0].getState().velocity,
-                    null);
-
-                builder.addDoubleProperty(
-                    "Front Right Angle",
-                    () -> modules[1].getState().angle.getDegrees(),
-                    null);
-                builder.addDoubleProperty(
-                    "Front Right Velocity",
-                    () -> modules[1].getState().velocity,
-                    null);
-
-                builder.addDoubleProperty(
-                    "Back Left Angle", () -> modules[2].getState().angle.getDegrees(), null);
-                builder.addDoubleProperty(
-                    "Back Left Velocity", () -> modules[2].getState().velocity, null);
-
-                builder.addDoubleProperty(
-                    "Back Right Angle", () -> modules[3].getState().angle.getDegrees(), null);
-                builder.addDoubleProperty(
-                    "Back Right Velocity",
-                    () -> modules[3].getState().velocity,
-                    null);
-
-                builder.addDoubleProperty("Robot Angle", () -> getYaw().getDegrees(), null);
-            }
-            });
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -798,6 +758,7 @@ public class SwerveDrive extends SubsystemBase implements IAimDriveState {
             Units.metersToInches(s.blendedState.centerOfRotation[1]));
 
         for (SwerveModule m : modules) m.publishTelemetry();
+        Dashboard.log("Swerve Drive", swerveWidget);
 
         // ── DataLog ───────────────────────────────────────────────────────────
         RobotLogger.drivePoseX.append(pose.getX());
@@ -825,4 +786,22 @@ public class SwerveDrive extends SubsystemBase implements IAimDriveState {
         RobotLogger.driveBlendedAngVel.append(s.blendedState.angularVelocity);
         RobotLogger.driveBlendedLinAccel.append(s.blendedState.linearAccelerationMagnitude);
     }
+
+    /// Module angles and speeds in the layout Elastic's "SwerveDrive" widget reads.
+    private final TelemetryLoggable swerveWidget = new TelemetryLoggable() {
+        private final String[] names = {"Front Left", "Front Right", "Back Left", "Back Right"};
+
+        @Override
+        public void logTo(TelemetryTable table) {
+            for (int i = 0; i < modules.length; i++) {
+                SwerveModuleVelocity state = modules[i].getState();
+                table.log(names[i] + " Angle",    state.angle.getDegrees());
+                table.log(names[i] + " Velocity", state.velocity);
+            }
+            table.log("Robot Angle", getYaw().getDegrees());
+        }
+
+        @Override
+        public String getTelemetryType() { return "SwerveDrive"; }
+    };
 }

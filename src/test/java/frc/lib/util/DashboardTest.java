@@ -2,6 +2,7 @@ package frc.lib.util;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
@@ -25,6 +26,15 @@ class DashboardTest {
         Dashboard.TunableNumber t = Dashboard.tunable("DashboardTest/setNumber", 1.0);
         t.set(4.0);
         assertEquals(4.0, t.get(), EPS);
+    }
+
+    @Test
+    void sameKeyReturnsTheExistingTunable() {
+        Dashboard.TunableNumber first = Dashboard.tunable("DashboardTest/sameKey", 1.0);
+        first.set(2.0);
+        Dashboard.TunableNumber second = Dashboard.tunable("DashboardTest/sameKey", 5.0);
+        assertSame(first, second);
+        assertEquals(2.0, second.get(), EPS);
     }
 
     @Test

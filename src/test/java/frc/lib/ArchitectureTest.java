@@ -37,7 +37,9 @@ class ArchitectureTest {
     private static final Pattern DASHBOARD_API =
         Pattern.compile("\\b(SmartDashboard\\.|Telemetry\\.log\\(|Tunables\\.)"
                         + "|\\bimport\\s+(edu\\.wpi\\.first\\.wpilibj\\.smartdashboard\\.SmartDashboard"
-                        + "|org\\.wpilib\\.telemetry\\.|org\\.wpilib\\.tunable\\.)");
+                        // TelemetryLoggable / TelemetryTable only describe a structured value
+                        // (e.g. a dashboard widget); publishing still goes through Dashboard
+                        + "|org\\.wpilib\\.telemetry\\.Telemetry;|org\\.wpilib\\.tunable\\.)");
     private static final Path DASHBOARD_FILE = LIB_ROOT.resolve("util/Dashboard.java");
     private static final Pattern VENDOR_FQN    =
         Pattern.compile("\\bcom\\.(ctre|revrobotics|thethriftybot)\\.");

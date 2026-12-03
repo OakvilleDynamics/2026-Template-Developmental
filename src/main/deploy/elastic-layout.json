@@ -25,7 +25,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Robot/Status",
+                  "topic": "/Telemetry/Robot/Status",
                   "period": 0.06,
                   "data_type": "string",
                   "show_submit_button": false
@@ -39,7 +39,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Robot/Vision Health",
+                  "topic": "/Telemetry/Robot/Vision Health",
                   "period": 0.06,
                   "data_type": "string",
                   "show_submit_button": false
@@ -53,7 +53,7 @@
                 "height": 128.0,
                 "type": "Boolean Box",
                 "properties": {
-                  "topic": "/SmartDashboard/Robot/Vision Ready",
+                  "topic": "/Telemetry/Robot/Vision Ready",
                   "period": 0.06,
                   "data_type": "boolean",
                   "true_color": 4283215696,
@@ -74,7 +74,7 @@
             "height": 256.0,
             "type": "SwerveDrive",
             "properties": {
-              "topic": "/SmartDashboard/Swerve Drive",
+              "topic": "/Telemetry/Swerve Drive",
               "period": 0.06,
               "show_robot_rotation": true,
               "rotation_unit": "Radians"
@@ -88,7 +88,7 @@
             "height": 128.0,
             "type": "Text Display",
             "properties": {
-              "topic": "/SmartDashboard/Drive/Heading (deg)",
+              "topic": "/Telemetry/Drive/Heading (deg)",
               "period": 0.06,
               "data_type": "double",
               "show_submit_button": false
@@ -102,7 +102,7 @@
             "height": 128.0,
             "type": "Text Display",
             "properties": {
-              "topic": "/SmartDashboard/Drive/Teleop Speed Scale",
+              "topic": "/Tunables/Drive/Teleop Speed Scale",
               "period": 0.06,
               "data_type": "double",
               "show_submit_button": false
@@ -116,7 +116,7 @@
             "height": 128.0,
             "type": "Text Display",
             "properties": {
-              "topic": "/SmartDashboard/Drive/Teleop Rotation Scale",
+              "topic": "/Tunables/Drive/Teleop Rotation Scale",
               "period": 0.06,
               "data_type": "double",
               "show_submit_button": false
@@ -130,7 +130,7 @@
             "height": 128.0,
             "type": "Text Display",
             "properties": {
-              "topic": "/SmartDashboard/Drive/Pose X (ft)",
+              "topic": "/Telemetry/Drive/Pose X (ft)",
               "period": 0.06,
               "data_type": "double",
               "show_submit_button": false
@@ -144,7 +144,7 @@
             "height": 128.0,
             "type": "Text Display",
             "properties": {
-              "topic": "/SmartDashboard/Drive/Pose Y (ft)",
+              "topic": "/Telemetry/Drive/Pose Y (ft)",
               "period": 0.06,
               "data_type": "double",
               "show_submit_button": false
@@ -183,7 +183,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/ConfigVerifier/BL Drive",
+                  "topic": "/Telemetry/ConfigVerifier/BL Drive",
                   "period": 0.06,
                   "data_type": "string",
                   "show_submit_button": false
@@ -197,7 +197,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/ConfigVerifier/BL Steer",
+                  "topic": "/Telemetry/ConfigVerifier/BL Steer",
                   "period": 0.06,
                   "data_type": "string",
                   "show_submit_button": false
@@ -211,7 +211,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/ConfigVerifier/BR Drive",
+                  "topic": "/Telemetry/ConfigVerifier/BR Drive",
                   "period": 0.06,
                   "data_type": "string",
                   "show_submit_button": false
@@ -225,7 +225,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/ConfigVerifier/BR Steer",
+                  "topic": "/Telemetry/ConfigVerifier/BR Steer",
                   "period": 0.06,
                   "data_type": "string",
                   "show_submit_button": false
@@ -239,7 +239,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/ConfigVerifier/FL Drive",
+                  "topic": "/Telemetry/ConfigVerifier/FL Drive",
                   "period": 0.06,
                   "data_type": "string",
                   "show_submit_button": false
@@ -253,7 +253,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/ConfigVerifier/FL Steer",
+                  "topic": "/Telemetry/ConfigVerifier/FL Steer",
                   "period": 0.06,
                   "data_type": "string",
                   "show_submit_button": false
@@ -267,7 +267,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/ConfigVerifier/FR Drive",
+                  "topic": "/Telemetry/ConfigVerifier/FR Drive",
                   "period": 0.06,
                   "data_type": "string",
                   "show_submit_button": false
@@ -281,7 +281,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/ConfigVerifier/FR Steer",
+                  "topic": "/Telemetry/ConfigVerifier/FR Steer",
                   "period": 0.06,
                   "data_type": "string",
                   "show_submit_button": false
@@ -295,7 +295,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/ConfigVerifier/Faults",
+                  "topic": "/Telemetry/ConfigVerifier/Faults",
                   "period": 0.06,
                   "data_type": "string",
                   "show_submit_button": false
@@ -309,7 +309,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/ConfigVerifier/Status",
+                  "topic": "/Telemetry/ConfigVerifier/Status",
                   "period": 0.06,
                   "data_type": "string",
                   "show_submit_button": false
@@ -336,7 +336,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Vision Health/Overall Status",
+                  "topic": "/Telemetry/Vision Health/Overall Status",
                   "period": 0.06,
                   "data_type": "string",
                   "show_submit_button": false
@@ -363,7 +363,7 @@
                 "height": 128.0,
                 "type": "Boolean Box",
                 "properties": {
-                  "topic": "/SmartDashboard/Vision Health/Game Piece Camera/Intake cam connected",
+                  "topic": "/Telemetry/Vision Health/Game Piece Camera/Intake cam connected",
                   "period": 0.06,
                   "data_type": "boolean",
                   "true_color": 4283215696,
@@ -380,7 +380,7 @@
                 "height": 128.0,
                 "type": "Boolean Box",
                 "properties": {
-                  "topic": "/SmartDashboard/Vision Health/Game Piece Camera/Piece detected",
+                  "topic": "/Telemetry/Vision Health/Game Piece Camera/Piece detected",
                   "period": 0.06,
                   "data_type": "boolean",
                   "true_color": 4283215696,
@@ -397,7 +397,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Vision Health/Game Piece Camera/Tracked pieces",
+                  "topic": "/Telemetry/Vision Health/Game Piece Camera/Tracked pieces",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -424,7 +424,7 @@
                 "height": 128.0,
                 "type": "Boolean Box",
                 "properties": {
-                  "topic": "/SmartDashboard/Vision Health/Checks/Cameras agree",
+                  "topic": "/Telemetry/Vision Health/Checks/Cameras agree",
                   "period": 0.06,
                   "data_type": "boolean",
                   "true_color": 4283215696,
@@ -441,7 +441,7 @@
                 "height": 128.0,
                 "type": "Boolean Box",
                 "properties": {
-                  "topic": "/SmartDashboard/Vision Health/Checks/Pose plausible",
+                  "topic": "/Telemetry/Vision Health/Checks/Pose plausible",
                   "period": 0.06,
                   "data_type": "boolean",
                   "true_color": 4283215696,
@@ -471,7 +471,7 @@
                 "height": 128.0,
                 "type": "Boolean Box",
                 "properties": {
-                  "topic": "/SmartDashboard/Vision Health/Camera Status/Front connected",
+                  "topic": "/Telemetry/Vision Health/Camera Status/Front connected",
                   "period": 0.06,
                   "data_type": "boolean",
                   "true_color": 4283215696,
@@ -488,7 +488,7 @@
                 "height": 128.0,
                 "type": "Boolean Box",
                 "properties": {
-                  "topic": "/SmartDashboard/Vision Health/Camera Status/Front sees tags",
+                  "topic": "/Telemetry/Vision Health/Camera Status/Front sees tags",
                   "period": 0.06,
                   "data_type": "boolean",
                   "true_color": 4283215696,
@@ -505,7 +505,7 @@
                 "height": 128.0,
                 "type": "Boolean Box",
                 "properties": {
-                  "topic": "/SmartDashboard/Vision Health/Camera Status/Rear connected",
+                  "topic": "/Telemetry/Vision Health/Camera Status/Rear connected",
                   "period": 0.06,
                   "data_type": "boolean",
                   "true_color": 4283215696,
@@ -522,7 +522,7 @@
                 "height": 128.0,
                 "type": "Boolean Box",
                 "properties": {
-                  "topic": "/SmartDashboard/Vision Health/Camera Status/Rear sees tags",
+                  "topic": "/Telemetry/Vision Health/Camera Status/Rear sees tags",
                   "period": 0.06,
                   "data_type": "boolean",
                   "true_color": 4283215696,
@@ -552,7 +552,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/BL/Abs Enc Rot",
+                  "topic": "/Telemetry/Swerve/BL/Abs Enc Rot",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -566,7 +566,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/BL/Angle Deg",
+                  "topic": "/Telemetry/Swerve/BL/Angle Deg",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -580,7 +580,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/BL/Desired Angle Deg",
+                  "topic": "/Telemetry/Swerve/BL/Desired Angle Deg",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -594,7 +594,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/BL/Desired Speed MPS",
+                  "topic": "/Telemetry/Swerve/BL/Desired Speed MPS",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -608,7 +608,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/BL/Drive Amps",
+                  "topic": "/Telemetry/Swerve/BL/Drive Amps",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -622,7 +622,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/BL/Raw Rot",
+                  "topic": "/Telemetry/Swerve/BL/Raw Rot",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -636,7 +636,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/BL/Raw Volts",
+                  "topic": "/Telemetry/Swerve/BL/Raw Volts",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -650,7 +650,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/BL/Speed MPS",
+                  "topic": "/Telemetry/Swerve/BL/Speed MPS",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -664,7 +664,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/BL/Steer Amps",
+                  "topic": "/Telemetry/Swerve/BL/Steer Amps",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -678,7 +678,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/BL/Steer Resyncs",
+                  "topic": "/Telemetry/Swerve/BL/Steer Resyncs",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -705,7 +705,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/BR/Abs Enc Rot",
+                  "topic": "/Telemetry/Swerve/BR/Abs Enc Rot",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -719,7 +719,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/BR/Angle Deg",
+                  "topic": "/Telemetry/Swerve/BR/Angle Deg",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -733,7 +733,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/BR/Desired Angle Deg",
+                  "topic": "/Telemetry/Swerve/BR/Desired Angle Deg",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -747,7 +747,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/BR/Desired Speed MPS",
+                  "topic": "/Telemetry/Swerve/BR/Desired Speed MPS",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -761,7 +761,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/BR/Drive Amps",
+                  "topic": "/Telemetry/Swerve/BR/Drive Amps",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -775,7 +775,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/BR/Raw Rot",
+                  "topic": "/Telemetry/Swerve/BR/Raw Rot",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -789,7 +789,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/BR/Raw Volts",
+                  "topic": "/Telemetry/Swerve/BR/Raw Volts",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -803,7 +803,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/BR/Speed MPS",
+                  "topic": "/Telemetry/Swerve/BR/Speed MPS",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -817,7 +817,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/BR/Steer Amps",
+                  "topic": "/Telemetry/Swerve/BR/Steer Amps",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -831,7 +831,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/BR/Steer Resyncs",
+                  "topic": "/Telemetry/Swerve/BR/Steer Resyncs",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -858,7 +858,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/FL/Abs Enc Rot",
+                  "topic": "/Telemetry/Swerve/FL/Abs Enc Rot",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -872,7 +872,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/FL/Angle Deg",
+                  "topic": "/Telemetry/Swerve/FL/Angle Deg",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -886,7 +886,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/FL/Desired Angle Deg",
+                  "topic": "/Telemetry/Swerve/FL/Desired Angle Deg",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -900,7 +900,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/FL/Desired Speed MPS",
+                  "topic": "/Telemetry/Swerve/FL/Desired Speed MPS",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -914,7 +914,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/FL/Drive Amps",
+                  "topic": "/Telemetry/Swerve/FL/Drive Amps",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -928,7 +928,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/FL/Raw Rot",
+                  "topic": "/Telemetry/Swerve/FL/Raw Rot",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -942,7 +942,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/FL/Raw Volts",
+                  "topic": "/Telemetry/Swerve/FL/Raw Volts",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -956,7 +956,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/FL/Speed MPS",
+                  "topic": "/Telemetry/Swerve/FL/Speed MPS",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -970,7 +970,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/FL/Steer Amps",
+                  "topic": "/Telemetry/Swerve/FL/Steer Amps",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -984,7 +984,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/FL/Steer Resyncs",
+                  "topic": "/Telemetry/Swerve/FL/Steer Resyncs",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -1011,7 +1011,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/FR/Abs Enc Rot",
+                  "topic": "/Telemetry/Swerve/FR/Abs Enc Rot",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -1025,7 +1025,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/FR/Angle Deg",
+                  "topic": "/Telemetry/Swerve/FR/Angle Deg",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -1039,7 +1039,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/FR/Desired Angle Deg",
+                  "topic": "/Telemetry/Swerve/FR/Desired Angle Deg",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -1053,7 +1053,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/FR/Desired Speed MPS",
+                  "topic": "/Telemetry/Swerve/FR/Desired Speed MPS",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -1067,7 +1067,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/FR/Drive Amps",
+                  "topic": "/Telemetry/Swerve/FR/Drive Amps",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -1081,7 +1081,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/FR/Raw Rot",
+                  "topic": "/Telemetry/Swerve/FR/Raw Rot",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -1095,7 +1095,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/FR/Raw Volts",
+                  "topic": "/Telemetry/Swerve/FR/Raw Volts",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -1109,7 +1109,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/FR/Speed MPS",
+                  "topic": "/Telemetry/Swerve/FR/Speed MPS",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -1123,7 +1123,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/FR/Steer Amps",
+                  "topic": "/Telemetry/Swerve/FR/Steer Amps",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -1137,7 +1137,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/FR/Steer Resyncs",
+                  "topic": "/Telemetry/Swerve/FR/Steer Resyncs",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -1155,7 +1155,7 @@
             "height": 128.0,
             "type": "Text Display",
             "properties": {
-              "topic": "/SmartDashboard/Logger/Storage Path",
+              "topic": "/Telemetry/Logger/Storage Path",
               "period": 0.06,
               "data_type": "string",
               "show_submit_button": false
@@ -1169,55 +1169,13 @@
             "height": 128.0,
             "type": "Boolean Box",
             "properties": {
-              "topic": "/SmartDashboard/Logger/Initialized",
+              "topic": "/Telemetry/Logger/Initialized",
               "period": 0.06,
               "data_type": "boolean",
               "true_color": 4283215696,
               "false_color": 4294198070,
               "true_icon": "None",
               "false_icon": "None"
-            }
-          },
-          {
-            "title": "errors",
-            "x": 640.0,
-            "y": 768.0,
-            "width": 128.0,
-            "height": 128.0,
-            "type": "Text Display",
-            "properties": {
-              "topic": "/SmartDashboard/Alerts/errors",
-              "period": 0.06,
-              "data_type": "string[]",
-              "show_submit_button": false
-            }
-          },
-          {
-            "title": "infos",
-            "x": 768.0,
-            "y": 768.0,
-            "width": 128.0,
-            "height": 128.0,
-            "type": "Text Display",
-            "properties": {
-              "topic": "/SmartDashboard/Alerts/infos",
-              "period": 0.06,
-              "data_type": "string[]",
-              "show_submit_button": false
-            }
-          },
-          {
-            "title": "warnings",
-            "x": 896.0,
-            "y": 768.0,
-            "width": 128.0,
-            "height": 128.0,
-            "type": "Text Display",
-            "properties": {
-              "topic": "/SmartDashboard/Alerts/warnings",
-              "period": 0.06,
-              "data_type": "string[]",
-              "show_submit_button": false
             }
           },
           {
@@ -1228,7 +1186,7 @@
             "height": 128.0,
             "type": "Text Display",
             "properties": {
-              "topic": "/SmartDashboard/Drive/Heading (deg)",
+              "topic": "/Telemetry/Drive/Heading (deg)",
               "period": 0.06,
               "data_type": "double",
               "show_submit_button": false
@@ -1242,7 +1200,7 @@
             "height": 128.0,
             "type": "Text Display",
             "properties": {
-              "topic": "/SmartDashboard/Swerve Drive/Robot Angle",
+              "topic": "/Telemetry/Swerve Drive/Robot Angle",
               "period": 0.06,
               "data_type": "double",
               "show_submit_button": false
@@ -1256,7 +1214,7 @@
             "height": 128.0,
             "type": "Text Display",
             "properties": {
-              "topic": "/SmartDashboard/Swerve Drive/Back Left Angle",
+              "topic": "/Telemetry/Swerve Drive/Back Left Angle",
               "period": 0.06,
               "data_type": "double",
               "show_submit_button": false
@@ -1270,7 +1228,7 @@
             "height": 128.0,
             "type": "Text Display",
             "properties": {
-              "topic": "/SmartDashboard/Swerve Drive/Back Right Angle",
+              "topic": "/Telemetry/Swerve Drive/Back Right Angle",
               "period": 0.06,
               "data_type": "double",
               "show_submit_button": false
@@ -1284,7 +1242,7 @@
             "height": 128.0,
             "type": "Text Display",
             "properties": {
-              "topic": "/SmartDashboard/Swerve Drive/Front Left Angle",
+              "topic": "/Telemetry/Swerve Drive/Front Left Angle",
               "period": 0.06,
               "data_type": "double",
               "show_submit_button": false
@@ -1298,7 +1256,7 @@
             "height": 128.0,
             "type": "Text Display",
             "properties": {
-              "topic": "/SmartDashboard/Swerve Drive/Front Right Angle",
+              "topic": "/Telemetry/Swerve Drive/Front Right Angle",
               "period": 0.06,
               "data_type": "double",
               "show_submit_button": false
@@ -1330,7 +1288,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/BL/PID/Drive kA",
+                  "topic": "/Tunables/Swerve/BL/PID/Drive kA",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -1344,7 +1302,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/BL/PID/Drive kD",
+                  "topic": "/Tunables/Swerve/BL/PID/Drive kD",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -1358,7 +1316,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/BL/PID/Drive kI",
+                  "topic": "/Tunables/Swerve/BL/PID/Drive kI",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -1372,7 +1330,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/BL/PID/Drive kP",
+                  "topic": "/Tunables/Swerve/BL/PID/Drive kP",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -1386,7 +1344,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/BL/PID/Drive kS",
+                  "topic": "/Tunables/Swerve/BL/PID/Drive kS",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -1400,7 +1358,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/BL/PID/Drive kV",
+                  "topic": "/Tunables/Swerve/BL/PID/Drive kV",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -1414,7 +1372,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/BL/PID/Steer kD",
+                  "topic": "/Tunables/Swerve/BL/PID/Steer kD",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -1428,7 +1386,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/BL/PID/Steer kI",
+                  "topic": "/Tunables/Swerve/BL/PID/Steer kI",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -1442,7 +1400,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/BL/PID/Steer kP",
+                  "topic": "/Tunables/Swerve/BL/PID/Steer kP",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -1456,7 +1414,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/BL/PID/Steer kS",
+                  "topic": "/Tunables/Swerve/BL/PID/Steer kS",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -1470,7 +1428,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/BL/PID/Steer kV",
+                  "topic": "/Tunables/Swerve/BL/PID/Steer kV",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -1497,7 +1455,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/BR/PID/Drive kA",
+                  "topic": "/Tunables/Swerve/BR/PID/Drive kA",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -1511,7 +1469,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/BR/PID/Drive kD",
+                  "topic": "/Tunables/Swerve/BR/PID/Drive kD",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -1525,7 +1483,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/BR/PID/Drive kI",
+                  "topic": "/Tunables/Swerve/BR/PID/Drive kI",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -1539,7 +1497,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/BR/PID/Drive kP",
+                  "topic": "/Tunables/Swerve/BR/PID/Drive kP",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -1553,7 +1511,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/BR/PID/Drive kS",
+                  "topic": "/Tunables/Swerve/BR/PID/Drive kS",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -1567,7 +1525,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/BR/PID/Drive kV",
+                  "topic": "/Tunables/Swerve/BR/PID/Drive kV",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -1581,7 +1539,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/BR/PID/Steer kD",
+                  "topic": "/Tunables/Swerve/BR/PID/Steer kD",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -1595,7 +1553,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/BR/PID/Steer kI",
+                  "topic": "/Tunables/Swerve/BR/PID/Steer kI",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -1609,7 +1567,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/BR/PID/Steer kP",
+                  "topic": "/Tunables/Swerve/BR/PID/Steer kP",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -1623,7 +1581,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/BR/PID/Steer kS",
+                  "topic": "/Tunables/Swerve/BR/PID/Steer kS",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -1637,7 +1595,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/BR/PID/Steer kV",
+                  "topic": "/Tunables/Swerve/BR/PID/Steer kV",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -1664,7 +1622,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/FL/PID/Drive kA",
+                  "topic": "/Tunables/Swerve/FL/PID/Drive kA",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -1678,7 +1636,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/FL/PID/Drive kD",
+                  "topic": "/Tunables/Swerve/FL/PID/Drive kD",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -1692,7 +1650,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/FL/PID/Drive kI",
+                  "topic": "/Tunables/Swerve/FL/PID/Drive kI",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -1706,7 +1664,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/FL/PID/Drive kP",
+                  "topic": "/Tunables/Swerve/FL/PID/Drive kP",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -1720,7 +1678,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/FL/PID/Drive kS",
+                  "topic": "/Tunables/Swerve/FL/PID/Drive kS",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -1734,7 +1692,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/FL/PID/Drive kV",
+                  "topic": "/Tunables/Swerve/FL/PID/Drive kV",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -1748,7 +1706,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/FL/PID/Steer kD",
+                  "topic": "/Tunables/Swerve/FL/PID/Steer kD",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -1762,7 +1720,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/FL/PID/Steer kI",
+                  "topic": "/Tunables/Swerve/FL/PID/Steer kI",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -1776,7 +1734,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/FL/PID/Steer kP",
+                  "topic": "/Tunables/Swerve/FL/PID/Steer kP",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -1790,7 +1748,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/FL/PID/Steer kS",
+                  "topic": "/Tunables/Swerve/FL/PID/Steer kS",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -1804,7 +1762,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/FL/PID/Steer kV",
+                  "topic": "/Tunables/Swerve/FL/PID/Steer kV",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -1831,7 +1789,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/FR/PID/Drive kA",
+                  "topic": "/Tunables/Swerve/FR/PID/Drive kA",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -1845,7 +1803,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/FR/PID/Drive kD",
+                  "topic": "/Tunables/Swerve/FR/PID/Drive kD",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -1859,7 +1817,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/FR/PID/Drive kI",
+                  "topic": "/Tunables/Swerve/FR/PID/Drive kI",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -1873,7 +1831,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/FR/PID/Drive kP",
+                  "topic": "/Tunables/Swerve/FR/PID/Drive kP",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -1887,7 +1845,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/FR/PID/Drive kS",
+                  "topic": "/Tunables/Swerve/FR/PID/Drive kS",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -1901,7 +1859,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/FR/PID/Drive kV",
+                  "topic": "/Tunables/Swerve/FR/PID/Drive kV",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -1915,7 +1873,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/FR/PID/Steer kD",
+                  "topic": "/Tunables/Swerve/FR/PID/Steer kD",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -1929,7 +1887,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/FR/PID/Steer kI",
+                  "topic": "/Tunables/Swerve/FR/PID/Steer kI",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -1943,7 +1901,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/FR/PID/Steer kP",
+                  "topic": "/Tunables/Swerve/FR/PID/Steer kP",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -1957,7 +1915,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/FR/PID/Steer kS",
+                  "topic": "/Tunables/Swerve/FR/PID/Steer kS",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -1971,7 +1929,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/Swerve/FR/PID/Steer kV",
+                  "topic": "/Tunables/Swerve/FR/PID/Steer kV",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -1989,7 +1947,7 @@
             "height": 128.0,
             "type": "Text Display",
             "properties": {
-              "topic": "/SmartDashboard/Swerve/BL/Angle Deg",
+              "topic": "/Telemetry/Swerve/BL/Angle Deg",
               "period": 0.06,
               "data_type": "double",
               "show_submit_button": false
@@ -2003,7 +1961,7 @@
             "height": 128.0,
             "type": "Text Display",
             "properties": {
-              "topic": "/SmartDashboard/Swerve/BR/Angle Deg",
+              "topic": "/Telemetry/Swerve/BR/Angle Deg",
               "period": 0.06,
               "data_type": "double",
               "show_submit_button": false
@@ -2017,7 +1975,7 @@
             "height": 128.0,
             "type": "Text Display",
             "properties": {
-              "topic": "/SmartDashboard/Swerve/FR/Angle Deg",
+              "topic": "/Telemetry/Swerve/FR/Angle Deg",
               "period": 0.06,
               "data_type": "double",
               "show_submit_button": false
@@ -2031,7 +1989,7 @@
             "height": 128.0,
             "type": "Text Display",
             "properties": {
-              "topic": "/SmartDashboard/Swerve/FL/Angle Deg",
+              "topic": "/Telemetry/Swerve/FL/Angle Deg",
               "period": 0.06,
               "data_type": "double",
               "show_submit_button": false
@@ -2045,7 +2003,7 @@
             "height": 128.0,
             "type": "Text Display",
             "properties": {
-              "topic": "/SmartDashboard/Swerve/FL/Desired Angle Deg",
+              "topic": "/Telemetry/Swerve/FL/Desired Angle Deg",
               "period": 0.06,
               "data_type": "double",
               "show_submit_button": false
@@ -2059,7 +2017,7 @@
             "height": 128.0,
             "type": "Text Display",
             "properties": {
-              "topic": "/SmartDashboard/Swerve/BR/Desired Angle Deg",
+              "topic": "/Telemetry/Swerve/BR/Desired Angle Deg",
               "period": 0.06,
               "data_type": "double",
               "show_submit_button": false
@@ -2073,7 +2031,7 @@
             "height": 128.0,
             "type": "Text Display",
             "properties": {
-              "topic": "/SmartDashboard/Swerve/BL/Desired Angle Deg",
+              "topic": "/Telemetry/Swerve/BL/Desired Angle Deg",
               "period": 0.06,
               "data_type": "double",
               "show_submit_button": false
@@ -2087,7 +2045,7 @@
             "height": 128.0,
             "type": "Text Display",
             "properties": {
-              "topic": "/SmartDashboard/Swerve/FR/Desired Angle Deg",
+              "topic": "/Telemetry/Swerve/FR/Desired Angle Deg",
               "period": 0.06,
               "data_type": "double",
               "show_submit_button": false
@@ -2101,7 +2059,7 @@
             "height": 128.0,
             "type": "Text Display",
             "properties": {
-              "topic": "/SmartDashboard/Swerve/BL/Desired Speed MPS",
+              "topic": "/Telemetry/Swerve/BL/Desired Speed MPS",
               "period": 0.06,
               "data_type": "double",
               "show_submit_button": false
@@ -2115,7 +2073,7 @@
             "height": 128.0,
             "type": "Text Display",
             "properties": {
-              "topic": "/SmartDashboard/Swerve/BL/Speed MPS",
+              "topic": "/Telemetry/Swerve/BL/Speed MPS",
               "period": 0.06,
               "data_type": "double",
               "show_submit_button": false
@@ -2129,7 +2087,7 @@
             "height": 128.0,
             "type": "Text Display",
             "properties": {
-              "topic": "/SmartDashboard/Swerve/BR/Desired Speed MPS",
+              "topic": "/Telemetry/Swerve/BR/Desired Speed MPS",
               "period": 0.06,
               "data_type": "double",
               "show_submit_button": false
@@ -2143,7 +2101,7 @@
             "height": 128.0,
             "type": "Text Display",
             "properties": {
-              "topic": "/SmartDashboard/Swerve/BR/Speed MPS",
+              "topic": "/Telemetry/Swerve/BR/Speed MPS",
               "period": 0.06,
               "data_type": "double",
               "show_submit_button": false
@@ -2157,7 +2115,7 @@
             "height": 128.0,
             "type": "Text Display",
             "properties": {
-              "topic": "/SmartDashboard/Swerve/FL/Desired Speed MPS",
+              "topic": "/Telemetry/Swerve/FL/Desired Speed MPS",
               "period": 0.06,
               "data_type": "double",
               "show_submit_button": false
@@ -2171,7 +2129,7 @@
             "height": 128.0,
             "type": "Text Display",
             "properties": {
-              "topic": "/SmartDashboard/Swerve/FL/Speed MPS",
+              "topic": "/Telemetry/Swerve/FL/Speed MPS",
               "period": 0.06,
               "data_type": "double",
               "show_submit_button": false
