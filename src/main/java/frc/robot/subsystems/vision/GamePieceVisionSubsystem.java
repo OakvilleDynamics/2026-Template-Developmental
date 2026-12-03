@@ -67,6 +67,7 @@ public class GamePieceVisionSubsystem extends SubsystemBase {
 
     // ── Hardware ──────────────────────────────────────────────────────────────
     private final PhotonCamera   intakeCam;
+    private PhotonPipelineResult intakeResult = new PhotonPipelineResult();
     private final SwerveDrive    drive;
 
     // ── Tracked pieces ────────────────────────────────────────────────────────
@@ -128,7 +129,8 @@ public class GamePieceVisionSubsystem extends SubsystemBase {
 
     @Override
     public void periodic() {
-        PhotonPipelineResult result = intakeCam.getLatestResult();
+        intakeResult = VisionSubsystem.latestResult(intakeCam, intakeResult);
+        PhotonPipelineResult result = intakeResult;
 
         // Track connectivity: PhotonCamera.isConnected() checks network presence
         cameraConnected = intakeCam.isConnected();

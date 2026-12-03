@@ -19,6 +19,7 @@ import org.photonvision.targeting.PhotonPipelineResult;
 import org.photonvision.targeting.PhotonTrackedTarget;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -46,6 +47,10 @@ public class VisionSubsystem extends SubsystemBase {
     // ── Cameras ───────────────────────────────────────────────────────────────
     private final PhotonCamera frontCamera;
     private final PhotonCamera rearCamera;
+
+    // Newest result per camera — read once per loop by latestResult()
+    private PhotonPipelineResult frontResult = new PhotonPipelineResult();
+    private PhotonPipelineResult rearResult  = new PhotonPipelineResult();
 
     // ── Pose estimators (rebuilt when calibration changes) ────────────────────
     private PhotonPoseEstimator frontEstimator;
@@ -123,14 +128,17 @@ public class VisionSubsystem extends SubsystemBase {
                 currentAlliance.isPresent() ? currentAlliance.get().name() : "Unknown");
         }
 
+        frontResult = latestResult(frontCamera, frontResult);
+        rearResult  = latestResult(rearCamera,  rearResult);
+
         frontPose = processCamera(
-            frontCamera, frontEstimator,
+            frontResult, frontEstimator,
             VisionConstants.FRONT_CAMERA_NAME, lastAcceptedFront
         );
         if (frontPose.isValid) lastAcceptedFront = frontPose.pose;
 
         rearPose = processCamera(
-            rearCamera, rearEstimator,
+            rearResult, rearEstimator,
             VisionConstants.REAR_CAMERA_NAME, lastAcceptedRear
         );
         if (rearPose.isValid) lastAcceptedRear = rearPose.pose;
@@ -266,13 +274,21 @@ public class VisionSubsystem extends SubsystemBase {
     // Internal — camera processing
     // ─────────────────────────────────────────────────────────────────────────
 
+    /**
+     * The newest pipeline result from {@code camera}, or {@code previous} when no
+     * new frame arrived this loop — what getLatestResult() returned before it was
+     * deprecated. Call once per camera per loop: getAllUnreadResults() consumes.
+     */
+    static PhotonPipelineResult latestResult(PhotonCamera camera, PhotonPipelineResult previous) {
+        List<PhotonPipelineResult> unread = camera.getAllUnreadResults();
+        return unread.isEmpty() ? previous : unread.get(unread.size() - 1);
+    }
+
     private RobotPoseEstimate processCamera(
-            PhotonCamera camera,
+            PhotonPipelineResult result,
             PhotonPoseEstimator estimator,
             String name,
             Pose3d lastAccepted) {
-
-        PhotonPipelineResult result = camera.getLatestResult();
 
         if (!result.hasTargets()) {
             Dashboard.log("Vision/" + name + "/Has Target", false);
@@ -327,9 +343,6 @@ public class VisionSubsystem extends SubsystemBase {
     // ─────────────────────────────────────────────────────────────────────────
 
     private void updateTagReadings() {
-        PhotonPipelineResult frontResult = frontCamera.getLatestResult();
-        PhotonPipelineResult rearResult  = rearCamera.getLatestResult();
-
         for (FieldTag tag : fieldCal.getAllBaseTags()) {
             int tagId = tag.getID();
             Optional<Pose3d> baseline = fieldCal.getBaselineTagPose(tagId);
