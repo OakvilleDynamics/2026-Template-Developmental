@@ -74,6 +74,7 @@ public final class SwerveHardware {
             .withGains(pid)
             .withCurrentLimits(supplyAmps, statorAmps);
         if (ramps) b.withRampRates(0.1, 0.02);
+        if (type == DriveMotorType.NOVA_PULSAR) b.withNovaMotorType(NovaMotorType.PULSAR);
         return b;
     }
 

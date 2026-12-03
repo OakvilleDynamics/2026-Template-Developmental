@@ -135,6 +135,14 @@ public interface IMotorIO {
      */
     boolean supportsEncoderSync();
 
+    // ── Simulation ────────────────────────────────────────────────────────────
+
+    /**
+     * Advance the vendor's simulation model by one loop. Call every loop in
+     * simulation; a no-op for vendors whose simulation runs on its own.
+     */
+    default void simulationPeriodic() {}
+
     // ── Startup verification ──────────────────────────────────────────────────
 
     /**

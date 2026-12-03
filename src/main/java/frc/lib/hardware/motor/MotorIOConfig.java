@@ -40,8 +40,8 @@ import org.wpilib.hardware.bus.CANPort;
  */
 public final class MotorIOConfig {
 
-    /** Motor attached to a ThriftyBot Nova. Mirrors ThriftyNova.MotorType. */
-    public enum NovaMotorType { NEO, MINION, BRUSHED }
+    /** Motor attached to a ThriftyBot Nova. Mirrors ThriftyLib's Motor.MotorType. */
+    public enum NovaMotorType { NEO, MINION, PULSAR, BRUSHED }
 
     // ── Identity ──────────────────────────────────────────────────────────────
     public final int         canId;

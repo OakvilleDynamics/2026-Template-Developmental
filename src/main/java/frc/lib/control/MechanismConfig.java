@@ -321,10 +321,10 @@ public final class MechanismConfig {
     public final double homingZeroOffsetDeg;
 
     /**
-     * Expected ThriftyNova motor type (NEO, MINION, or BRUSHED).
-     * null = skip motor-type check during ConfigVerifier readback.
-     * Set this whenever using a ThriftyBot Nova so a wrong-motor-type
-     * mismatch (a known silent-failure mode) is caught at startup.
+     * Motor attached to each ThriftyBot Nova (NEO, MINION, PULSAR, or BRUSHED).
+     * Required for THRIFTYBOT_NOVA — the Nova is constructed for this motor and
+     * ConfigVerifier checks it reads back, since a wrong motor type is a known
+     * silent-failure mode. Ignored (null) for other vendors.
      */
     public final MotorIOConfig.NovaMotorType novaMotorType;
 
@@ -874,12 +874,12 @@ public final class MechanismConfig {
         }
 
         /**
-         * Declare the expected ThriftyNova motor type for startup config verification.
-         * ConfigVerifier reads back the device's stored motor type and flags a mismatch
-         * as a fault. A wrong motor type (NEO vs Minion) is a known silent-failure mode.
-         * Only needed on THRIFTYBOT_NOVA mechanisms. Defaults to null (no check).
+         * Declare the motor each ThriftyBot Nova drives. Required on THRIFTYBOT_NOVA
+         * mechanisms: the Nova is constructed for this motor, and ConfigVerifier flags
+         * a mismatch on readback. A wrong motor type (NEO vs Minion) is a known
+         * silent-failure mode. Defaults to null (other vendors).
          *
-         * @param type MotorIOConfig.NovaMotorType.NEO, MINION, or BRUSHED
+         * @param type MotorIOConfig.NovaMotorType.NEO, MINION, PULSAR, or BRUSHED
          */
         public Builder withNovaMotorType(MotorIOConfig.NovaMotorType type) {
             this.novaMotorType = type;

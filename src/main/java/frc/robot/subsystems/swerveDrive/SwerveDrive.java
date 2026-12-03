@@ -224,6 +224,11 @@ public class SwerveDrive extends SubsystemBase implements IAimDriveState {
     // ─────────────────────────────────────────────────────────────────────────
 
     @Override
+    public void simulationPeriodic() {
+        for (SwerveModule m : modules) m.simulationPeriodic();
+    }
+
+    @Override
     public void periodic() {
         // While disabled, keep each steer encoder in sync with its absolute encoder
         // (recovers a seed lost at boot, follows wheels turned by hand).

@@ -194,6 +194,12 @@ public class ElevatorMechanism extends SubsystemBase implements IConfigVerifiabl
         updateReadyState();
     }
 
+    @Override
+    public void simulationPeriodic() {
+        elevator.simulationPeriodic();
+        if (pivot != null) pivot.simulationPeriodic();
+    }
+
     // ─────────────────────────────────────────────────────────────────────────
     // Public API — setpoints
     // ─────────────────────────────────────────────────────────────────────────

@@ -133,6 +133,13 @@ public class ShooterMechanism extends SubsystemBase implements IConfigVerifiable
         updateReadyState();
     }
 
+    @Override
+    public void simulationPeriodic() {
+        flywheel.simulationPeriodic();
+        if (turret != null) turret.simulationPeriodic();
+        if (hood   != null) hood.simulationPeriodic();
+    }
+
     // ─────────────────────────────────────────────────────────────────────────
     // Public API — setpoints
     // ─────────────────────────────────────────────────────────────────────────

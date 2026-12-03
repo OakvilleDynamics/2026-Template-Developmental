@@ -33,7 +33,7 @@ class ArchitectureTest {
     private static final Pattern ROBOT_IMPORT  =
         Pattern.compile("^\\s*import\\s+(static\\s+)?frc\\.robot\\.");
     private static final Pattern VENDOR_IMPORT =
-        Pattern.compile("^\\s*import\\s+(static\\s+)?com\\.(ctre|revrobotics|thethriftybot)\\.");
+        Pattern.compile("^\\s*import\\s+(static\\s+)?com\\.(ctre|revrobotics|thrifty)\\.");
     private static final Pattern DASHBOARD_API =
         Pattern.compile("\\b(SmartDashboard\\.|Telemetry\\.log\\(|Tunables\\.)"
                         + "|\\bimport\\s+(edu\\.wpi\\.first\\.wpilibj\\.smartdashboard\\.SmartDashboard"
@@ -42,7 +42,7 @@ class ArchitectureTest {
                         + "|org\\.wpilib\\.telemetry\\.Telemetry;|org\\.wpilib\\.tunable\\.)");
     private static final Path DASHBOARD_FILE = LIB_ROOT.resolve("util/Dashboard.java");
     private static final Pattern VENDOR_FQN    =
-        Pattern.compile("\\bcom\\.(ctre|revrobotics|thethriftybot)\\.");
+        Pattern.compile("\\bcom\\.(ctre|revrobotics|thrifty)\\.");
 
     @Test
     void libNeverImportsRobot() throws IOException {

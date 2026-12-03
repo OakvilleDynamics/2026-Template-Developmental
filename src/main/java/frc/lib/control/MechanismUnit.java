@@ -486,6 +486,12 @@ public class MechanismUnit implements IConfigVerifiable {
      */
     public final IMotorIO getLeader() { return leader; }
 
+    /** Advance every motor's vendor simulation model. Call each loop in simulation. */
+    public final void simulationPeriodic() {
+        leader.simulationPeriodic();
+        for (IMotorIO f : followers) f.simulationPeriodic();
+    }
+
     // ─────────────────────────────────────────────────────────────────────────
     // Shared internal logic
     // ─────────────────────────────────────────────────────────────────────────

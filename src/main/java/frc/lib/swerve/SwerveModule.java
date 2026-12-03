@@ -152,6 +152,12 @@ public class SwerveModule implements IConfigVerifiable {
         return new SwerveModulePosition(distanceM, getSteerAngle());
     }
 
+    /** Advance the motors' vendor simulation models. Call each loop in simulation. */
+    public void simulationPeriodic() {
+        driveMotor.simulationPeriodic();
+        steerMotor.simulationPeriodic();
+    }
+
     public void publishTelemetry() {
         Dashboard.log("Swerve/" + name + "/Angle Deg",   getSteerAngleDeg());
         Dashboard.log("Swerve/" + name + "/Speed MPS",   getState().velocity);
