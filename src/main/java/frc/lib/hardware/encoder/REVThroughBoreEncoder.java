@@ -37,6 +37,6 @@ public class REVThroughBoreEncoder implements IAbsoluteEncoderIO {
 
     @Override
     public double getAbsoluteAngleRad() {
-        return CTRECANcoderEncoder.rotationsToAngleRad(encoder.getPosition(), offsetRotations);
+        return CTRECANcoderEncoder.rotationsToAngleRad(encoder.getPosition().get(), offsetRotations);
     }
 }

@@ -32,7 +32,7 @@ import org.wpilib.hardware.bus.CANPort;
  *   <li>{@code statorCurrentLimitAmps}: CTRE only (REV/Nova use the supply limit)</li>
  *   <li>{@code motionJerkRpss3}: CTRE MotionMagic S-curve only</li>
  *   <li>{@code kS / kA}: REV and Nova do not run these on-controller (Nova maps kS to its FF term)</li>
- *   <li>{@code continuousWrap}: hardware on CTRE, software on REV (REVLib 2027) and Nova</li>
+ *   <li>{@code continuousWrap}: hardware on CTRE/REV, software on Nova</li>
  *   <li>{@code signal rates / optimizeCanUtilization}: CTRE only</li>
  *   <li>{@code novaMotorType}: Nova only — checked by ConfigVerifier</li>
  *   <li>{@code canPort}: SystemCore CAN port (all vendors; default CAN_S0)</li>
