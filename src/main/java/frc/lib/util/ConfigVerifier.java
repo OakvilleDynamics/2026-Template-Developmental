@@ -3,8 +3,8 @@ package frc.lib.util;
 import java.util.ArrayList;
 import java.util.List;
 
-import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj.RobotBase;
+import org.wpilib.driverstation.DriverStation;
+import org.wpilib.framework.RobotBase;
 
 /**
  * Startup motor config verification registry.

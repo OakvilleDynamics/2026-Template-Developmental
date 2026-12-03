@@ -1,8 +1,8 @@
 package frc.robot.commands;
 
-import edu.wpi.first.math.MathUtil;
-import edu.wpi.first.math.geometry.Translation2d;
-import edu.wpi.first.wpilibj2.command.Command;
+import org.wpilib.math.util.MathUtil;
+import org.wpilib.math.geometry.Translation2d;
+import org.wpilib.command2.Command;
 import frc.robot.constants.SwerveConstants;
 import frc.robot.controls.IDriverInputs;
 import frc.lib.swerve.DriveInput;

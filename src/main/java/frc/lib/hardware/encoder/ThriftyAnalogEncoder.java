@@ -1,9 +1,9 @@
 package frc.lib.hardware.encoder;
 
-import edu.wpi.first.math.MathUtil;
-import edu.wpi.first.wpilibj.AnalogEncoder;
-import edu.wpi.first.wpilibj.AnalogInput;
-import edu.wpi.first.wpilibj.RobotController;
+import org.wpilib.math.util.MathUtil;
+import org.wpilib.hardware.rotation.AnalogEncoder;
+import org.wpilib.hardware.discrete.AnalogInput;
+import org.wpilib.system.RobotController;
 
 /**
  * IAbsoluteEncoderIO for the Thrifty absolute magnetic encoder wired to a

@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-import edu.wpi.first.hal.HAL;
+import org.wpilib.hardware.hal.HAL;
 
 import frc.lib.hardware.encoder.FakeAbsoluteEncoderIO;
 import frc.lib.hardware.gyro.FakeGyroIO;

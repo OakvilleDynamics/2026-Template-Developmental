@@ -1,6 +1,6 @@
 package frc.robot.controls;
 
-import edu.wpi.first.wpilibj.XboxController;
+import org.wpilib.driverstation.XboxController;
 
 /**
  * One Xbox-style controller.

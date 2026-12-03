@@ -2,12 +2,12 @@ package frc.robot;
 
 import com.ctre.phoenix6.SignalLogger;
 
-import edu.wpi.first.net.WebServer;
-import edu.wpi.first.wpilibj.Filesystem;
-import edu.wpi.first.wpilibj.TimedRobot;
+import org.wpilib.net.WebServer;
+import org.wpilib.system.Filesystem;
+import org.wpilib.framework.TimedRobot;
 import frc.lib.util.Dashboard;
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.CommandScheduler;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.CommandScheduler;
 import frc.robot.subsystems.vision.VisionHealthMonitor.HealthStatus;
 import frc.lib.util.RobotLogger;
 
