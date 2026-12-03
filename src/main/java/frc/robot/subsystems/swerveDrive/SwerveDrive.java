@@ -21,7 +21,10 @@ import edu.wpi.first.util.sendable.SendableBuilder;
 
 import org.wpilib.util.Alert;
 import org.wpilib.util.Alert.AlertType;
-import org.wpilib.driverstation.DriverStation;
+import org.wpilib.driverstation.Alliance;
+import org.wpilib.driverstation.DriverStationErrors;
+import org.wpilib.driverstation.MatchState;
+import org.wpilib.driverstation.RobotState;
 import org.wpilib.system.Timer;
 import frc.lib.util.Dashboard;
 import org.wpilib.command2.SubsystemBase;
@@ -265,7 +268,7 @@ public class SwerveDrive extends SubsystemBase implements IAimDriveState {
     public void periodic() {
         // While disabled, keep each steer encoder in sync with its absolute encoder
         // (recovers a seed lost at boot, follows wheels turned by hand).
-        if (DriverStation.isDisabled()) {
+        if (RobotState.isDisabled()) {
             for (SwerveModule m : modules) m.syncSteerToAbsolute();
         }
 
@@ -530,8 +533,8 @@ public class SwerveDrive extends SubsystemBase implements IAimDriveState {
                                      PathPlannerConstants.ROTATION_PID_kD)
                 ),
                 robotConfig,
-                () -> DriverStation.getAlliance()
-                        .filter(a -> a == DriverStation.Alliance.Red)
+                () -> MatchState.getAlliance()
+                        .filter(a -> a == Alliance.RED)
                         .isPresent(),
                 this
             );
@@ -540,7 +543,7 @@ public class SwerveDrive extends SubsystemBase implements IAimDriveState {
             pathPlannerAvailable = false;
             pathPlannerAlert.setText("PathPlanner unavailable — pathfinding disabled: " + t);
             pathPlannerAlert.set(true);
-            DriverStation.reportError(
+            DriverStationErrors.reportError(
                 "PathPlanner failed to initialize — pathfinding disabled: " + t, false);
         }
     }

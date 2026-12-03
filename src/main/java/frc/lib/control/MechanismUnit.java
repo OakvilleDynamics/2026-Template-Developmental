@@ -5,7 +5,7 @@ import java.util.List;
 
 import org.wpilib.datalog.*;
 import org.wpilib.system.DataLogManager;
-import org.wpilib.driverstation.DriverStation;
+import org.wpilib.driverstation.DriverStationErrors;
 import frc.lib.util.Dashboard;
 
 import frc.lib.hardware.motor.IMotorIO;
@@ -230,7 +230,7 @@ public class MechanismUnit implements IConfigVerifiable {
         publishPIDToDashboard();
 
         if (config.setpointDeadband <= 0.0) {
-            DriverStation.reportWarning(
+            DriverStationErrors.reportWarning(
                 "[MechanismUnit] '" + config.name + "': setpointDeadband is not configured. "
                 + "isAtSetpoint() will always return false. "
                 + "Call withSetpointDeadband() in the MechanismConfig.Builder to enable it.", false);
@@ -275,7 +275,7 @@ public class MechanismUnit implements IConfigVerifiable {
      */
     public final void setDutyCycle(double duty) {
         if (isHoming()) {
-            DriverStation.reportWarning("[MechanismUnit] '" + config.name
+            DriverStationErrors.reportWarning("[MechanismUnit] '" + config.name
                 + "': setDutyCycle() called while homing — command ignored.", false);
             return;
         }
@@ -300,7 +300,7 @@ public class MechanismUnit implements IConfigVerifiable {
      */
     public final void setVelocity(double velocityRps) {
         if (isHoming()) {
-            DriverStation.reportWarning("[MechanismUnit] '" + config.name
+            DriverStationErrors.reportWarning("[MechanismUnit] '" + config.name
                 + "': setVelocity() called while homing — command ignored.", false);
             return;
         }
@@ -330,7 +330,7 @@ public class MechanismUnit implements IConfigVerifiable {
      */
     public final void setPosition(double positionDeg) {
         if (isHoming()) {
-            DriverStation.reportWarning("[MechanismUnit] '" + config.name
+            DriverStationErrors.reportWarning("[MechanismUnit] '" + config.name
                 + "': setPosition() called while homing — command ignored.", false);
             return;
         }
@@ -465,7 +465,7 @@ public class MechanismUnit implements IConfigVerifiable {
     public final boolean isAtSetpoint() {
         if (config.setpointDeadband <= 0.0) {
             if (!atSetpointWarningLogged) {
-                DriverStation.reportWarning(
+                DriverStationErrors.reportWarning(
                     "[MechanismUnit] '" + config.name + "': isAtSetpoint() called but "
                     + "setpointDeadband is not configured — returning false. "
                     + "Call withSetpointDeadband() in the MechanismConfig.Builder.", false);
