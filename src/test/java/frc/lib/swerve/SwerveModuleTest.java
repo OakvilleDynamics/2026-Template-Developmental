@@ -46,7 +46,7 @@ class SwerveModuleTest {
 
     @BeforeAll
     static void initHal() {
-        assertTrue(HAL.initialize(500, 0));
+        assertTrue(HAL.initialize());
     }
 
     /** A module on fakes, with the fakes exposed so tests can drive and inspect them. */

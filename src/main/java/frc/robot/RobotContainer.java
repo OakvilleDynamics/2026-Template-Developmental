@@ -295,7 +295,7 @@ public class RobotContainer {
 
         if (driverInputs instanceof XboxInputs xbox) {
             // TODO: add the rest of the Xbox button bindings.
-            new JoystickButton(xbox.controller(), XboxController.Button.kStart.value)
+            new JoystickButton(xbox.controller(), XboxController.Button.MENU.value)
                 .onTrue(zeroHeading);
             return;
         }

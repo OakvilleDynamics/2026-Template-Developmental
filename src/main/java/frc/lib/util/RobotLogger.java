@@ -10,9 +10,12 @@ import org.wpilib.system.DataLogManager;
  *
  * <h2>Storage</h2>
  *
+ * <p>WPILib's DataLogManager picks the directory:
+ *
  * <ul>
- *   <li><b>Primary</b>: /u/ — USB drive plugged into roboRIO (recommended)</li>
- *   <li><b>Fallback</b>: /home/lvuser/logs/ — roboRIO internal flash (limited write cycles)</li>
+ *   <li><b>Primary</b>: /u/logs — USB drive plugged into SystemCore (recommended)</li>
+ *   <li><b>Fallback</b>: logs/ in the robot program's home directory — internal storage</li>
+ *   <li><b>Simulation</b>: logs/ in the project directory</li>
  * </ul>
  *
  * <p>Active path is posted to the dashboard: "Logger/Storage Path"
@@ -20,7 +23,7 @@ import org.wpilib.system.DataLogManager;
  * <p>USB drive requirements:
  *
  * <ul>
- *   <li><b>Format</b>: FAT32 (exFAT not supported by roboRIO)</li>
+ *   <li><b>Format</b>: FAT32 (not yet re-checked on SystemCore)</li>
  *   <li><b>Speed</b>: Class 10 / UHS-I or better</li>
  *   <li><b>Size</b>: 32GB+ recommended for a full season of logs</li>
  *   <li><b>Label</b>: "ROBOT_LOG" recommended for easy pit identification</li>
@@ -126,20 +129,12 @@ public final class RobotLogger {
     public static void init() {
         if (initialized) return;
 
-        // Try USB first; fall back to roboRIO internal storage
-        String path;
-        java.io.File usb = new java.io.File("/u");
-        if (usb.exists() && usb.canWrite()) {
-            path = "/u/";
-            Dashboard.log("Logger/Storage Path", "USB (/u/)");
-        } else {
-            path = "/home/lvuser/logs/";
-            new java.io.File(path).mkdirs();
-            Dashboard.log("Logger/Storage Path", "Internal (/home/lvuser/logs/) — INSERT USB");
-        }
-
-        DataLogManager.start(path);
+        // DataLogManager uses USB (/u/logs) when present, else internal storage
+        DataLogManager.start();
         log = DataLogManager.getLog();
+        String path = DataLogManager.getLogDir();
+        Dashboard.log("Logger/Storage Path",
+            path.startsWith("/u") ? "USB (" + path + ")" : "Internal (" + path + ") — INSERT USB");
 
         // Also capture stdout/stderr to the log
         DataLogManager.logConsoleOutput(true);

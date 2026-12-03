@@ -7,14 +7,14 @@ import org.wpilib.system.RobotController;
 
 /**
  * IAbsoluteEncoderIO for the Thrifty absolute magnetic encoder wired to a
- * roboRIO analog port.
+ * SystemCore analog input.
  *
- * <p>The encoder runs on the roboRIO's 5 V rail and its output is ratiometric:
- * one full turn spans 0 V to the rail voltage. (A jumper selects 3.3 V
- * operation, mainly for FTC — leave it in the default 5 V position.)
+ * <p>SystemCore analog inputs read 0–3.3 V, so the encoder must be jumpered for
+ * 3.3 V operation (on the roboRIO it ran in the default 5 V position). Its
+ * output is ratiometric: one full turn spans 0 V to the rail voltage.
  *
  * <p>Reading is delegated to WPILib's AnalogEncoder, which divides by the
- * measured 5 V rail each read, so rail sag does not shift the angle. Units are
+ * measured 3.3 V rail each read, so rail sag does not shift the angle. Units are
  * rotations (fullRange = 1); the offset is the raw rotation reading when the
  * module points in its zero direction.
  */
@@ -24,7 +24,7 @@ public class ThriftyAnalogEncoder implements IAbsoluteEncoderIO {
     private final AnalogEncoder encoder;
 
     /**
-     * @param analogPort roboRIO analog port (0–3)
+     * @param analogPort SystemCore analog input channel
      * @param offsetRot  raw reading in rotations [0, 1) at the zero direction
      * @param inverted   true if the reading rises when the module turns clockwise
      *                   viewed from above
@@ -46,10 +46,10 @@ public class ThriftyAnalogEncoder implements IAbsoluteEncoderIO {
      * with the wheel pointed forward to measure the steer offset.
      */
     public double getRawRotations() {
-        return input.getVoltage() / RobotController.getVoltage5V();
+        return input.getVoltage() / RobotController.getVoltage3V3();
     }
 
-    /** Raw voltage for telemetry. Should span about 0 to 5 V over one turn. */
+    /** Raw voltage for telemetry. Should span about 0 to 3.3 V over one turn. */
     public double getRawVolts() {
         return input.getVoltage();
     }

@@ -28,8 +28,7 @@ public class Robot extends TimedRobot {
     private Command        autoCommand;
 
     /**
-     * Robot-wide initialization. WPILib recommends the constructor over robotInit()
-     * (robotInit() is removed in WPILib 2027).
+     * Robot-wide initialization (robotInit() is removed in WPILib 2027).
      */
     public Robot() {
         // Start loggers before constructing subsystems so no early signals are missed.
@@ -91,12 +90,13 @@ public class Robot extends TimedRobot {
     @Override
     public void teleopPeriodic() {}
 
+    // Test mode is called Utility mode in 2027
     @Override
-    public void testInit() {
+    public void utilityInit() {
         CommandScheduler.getInstance().cancelAll();
-        Dashboard.log("Robot/Status", "Test");
+        Dashboard.log("Robot/Status", "Utility");
     }
 
     @Override
-    public void testPeriodic() {}
+    public void utilityPeriodic() {}
 }
