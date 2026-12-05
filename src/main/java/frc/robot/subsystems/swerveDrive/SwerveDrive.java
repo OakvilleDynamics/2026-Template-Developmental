@@ -225,7 +225,8 @@ public class SwerveDrive extends SubsystemBase implements IAimDriveState {
                 builder.setSmartDashboardType("SwerveDrive");
 
                 builder.addDoubleProperty(
-                    "Front Left Angle", () -> modules[0].getState().angle.getDegrees(), null);
+                    "Front Left Angle", 
+                    () -> modules[0].getState().angle.getDegrees(), null);
                 builder.addDoubleProperty(
                     "Front Left Velocity",
                     () -> modules[0].getState().speedMetersPerSecond,
@@ -241,12 +242,15 @@ public class SwerveDrive extends SubsystemBase implements IAimDriveState {
                     null);
 
                 builder.addDoubleProperty(
-                    "Back Left Angle", () -> modules[2].getState().angle.getDegrees(), null);
+                    "Back Left Angle", 
+                    () -> modules[2].getState().angle.getDegrees(), null);
                 builder.addDoubleProperty(
-                    "Back Left Velocity", () -> modules[2].getState().speedMetersPerSecond, null);
+                    "Back Left Velocity", 
+                    () -> modules[2].getState().speedMetersPerSecond, null);
 
                 builder.addDoubleProperty(
-                    "Back Right Angle", () -> modules[3].getState().angle.getDegrees(), null);
+                    "Back Right Angle", 
+                    () -> modules[3].getState().angle.getDegrees(), null);
                 builder.addDoubleProperty(
                     "Back Right Velocity",
                     () -> modules[3].getState().speedMetersPerSecond,
