@@ -61,7 +61,23 @@ class ShooterCalculatorTest {
         ShotProfile oneRow = new ShotProfile(new LookupEntry[] {
             new LookupEntry("Hub", 3000, 60.0, 10, 0, 0.5),
         }, 0.0, 0.0, 10.0);
-        assertFiniteAndFlaggedOutOfRange(shotFrom(oneRow, 12.0));
+        ShooterOutput out = shotFrom(oneRow, 12.0);
+        assertFiniteAndFlaggedOutOfRange(out);
+        assertEquals(3000, out.rpm, EPS);        // holds the nearest (only) row
+        assertEquals(60.0, out.hoodAngle, EPS);
+    }
+
+    @Test
+    void singleRowPerHoodGroupHoldsTheNearestRow() {
+        // Two rows, but each in its own hood group, so neither group can interpolate.
+        ShotProfile twoGroups = new ShotProfile(new LookupEntry[] {
+            new LookupEntry("Hub", 3000, 60.0, 10, 0, 0.5),
+            new LookupEntry("Hub", 3600, 50.0, 16, 0, 0.7),
+        }, 0.0, 0.0, 10.0);
+        ShooterOutput out = shotFrom(twoGroups, 14.0);   // 2 ft from the 16 ft row, 4 ft from 10
+        assertFiniteAndFlaggedOutOfRange(out);
+        assertEquals(3600, out.rpm, EPS);
+        assertEquals(50.0, out.hoodAngle, EPS);
     }
 
     @Test

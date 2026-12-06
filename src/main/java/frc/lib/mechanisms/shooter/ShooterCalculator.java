@@ -643,6 +643,14 @@ public class ShooterCalculator {
             }
         }
 
+        // No hood group has two rows to interpolate between (e.g. a one-row table early in
+        // the season): hold the nearest row's values rather than return NaN.
+        if (Double.isNaN(bestAngle)) {
+            LookupEntry nearest = nearestEntry(targetType, distanceFt);
+            warnings.add(ShooterWarning.DISTANCE_OUT_OF_TABLE_RANGE);
+            return new InterpolationResult(nearest.hoodAngle, nearest.rpm, nearest.timeOfFlight);
+        }
+
         if (outOfRange) {
             warnings.add(ShooterWarning.DISTANCE_OUT_OF_TABLE_RANGE);
         }
@@ -684,6 +692,19 @@ public class ShooterCalculator {
             if (e.targetType.equals(targetType)) return true;
         }
         return false;
+    }
+
+    /** Row of {@code targetType} closest in distance; ties go to the lowest hood angle. */
+    private LookupEntry nearestEntry(String targetType, double distanceFt) {
+        LookupEntry best = null;
+        for (LookupEntry e : profile.table) {
+            if (!e.targetType.equals(targetType)) continue;
+            if (best == null) { best = e; continue; }
+            double d = Math.abs(e.distance - distanceFt);
+            double bestD = Math.abs(best.distance - distanceFt);
+            if (d < bestD || (d == bestD && e.hoodAngle < best.hoodAngle)) best = e;
+        }
+        return best;   // non-null: callers check targetTypeExists() first
     }
 
     private double[] getUniqueHoodAngles(String targetType) {
