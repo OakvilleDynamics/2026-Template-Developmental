@@ -3,6 +3,7 @@ package frc.lib.mechanisms.shooter;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
@@ -26,6 +27,29 @@ class ShotProfileTest {
     void nullOrEmptyTableIsRejected() {
         assertThrows(IllegalArgumentException.class, () -> new ShotProfile(null, 0, 0, 10));
         assertThrows(IllegalArgumentException.class, () -> new ShotProfile(new LookupEntry[0], 0, 0, 10));
+    }
+
+    @Test
+    void duplicateRowsAreRejected() {
+        // Same target, hood angle and distance with two RPMs: which one is right is ambiguous,
+        // and extrapolating past such a pair divides by zero (B4).
+        LookupEntry[] rows = {
+            new LookupEntry("Hub", 3000, 60.0, 10, 0, 0.5),
+            new LookupEntry("Hub", 3100, 60.0, 10, 0, 0.5),
+            new LookupEntry("Hub", 4000, 60.0, 20, 0, 0.8),
+        };
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+            () -> new ShotProfile(rows, 0, 0, 10));
+        assertTrue(e.getMessage().contains("Hub"), "message should name the target: " + e.getMessage());
+    }
+
+    @Test
+    void sameDistanceIsAllowedAcrossHoodAnglesAndTargets() {
+        new ShotProfile(new LookupEntry[] {
+            new LookupEntry("Hub",     3000, 60.0, 10, 0, 0.5),
+            new LookupEntry("Hub",     2900, 55.0, 10, 0, 0.5),   // other hood angle
+            new LookupEntry("Speaker", 3000, 60.0, 10, 0, 0.5),   // other target
+        }, 0, 0, 10);
     }
 
     @Test
