@@ -143,9 +143,10 @@ public class SwerveDrive extends SubsystemBase implements IAimDriveState {
     // ─────────────────────────────────────────────────────────────────────────
     // Pose history ring buffer — for game piece vision latency compensation
     // ─────────────────────────────────────────────────────────────────────────
-    // At 50 Hz, 4 entries covers ~80 ms — enough for typical PhotonVision
-    // ML detection pipeline latency (20–60 ms).
-    private static final int  POSE_HISTORY_SIZE = 4;
+    // At 50 Hz, N entries span (N − 1) × 20 ms from oldest to newest: 10 entries = 180 ms,
+    // which covers PhotonVision ML detection latency (20–60 ms) with margin for slow frames
+    // and loop jitter. Older frames fall back to the oldest entry without interpolating.
+    private static final int  POSE_HISTORY_SIZE = 10;
     private final PoseHistory poseHistory       = new PoseHistory(POSE_HISTORY_SIZE);
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -586,7 +587,7 @@ public class SwerveDrive extends SubsystemBase implements IAimDriveState {
      *
      * <p>Linearly interpolates between the two ring-buffer entries that bracket the
      * requested timestamp. Falls back to the chronologically nearest stored entry
-     * if the timestamp is outside the buffered window (~80 ms at 50 Hz).
+     * if the timestamp is outside the buffered window (180 ms at 50 Hz).
      *
      * <p>Used by GamePieceVisionSubsystem to back-project game piece detections to
      * field coordinates at the exact moment the camera frame was captured.

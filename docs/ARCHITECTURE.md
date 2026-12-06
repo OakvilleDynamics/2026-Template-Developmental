@@ -255,7 +255,7 @@ This compensates for the ~20–60ms camera pipeline latency — the robot may ha
 
 ### Pose history ring buffer
 
-`SwerveDrive` maintains a 4-entry ring buffer of (timestamp → Pose2d) snapshots, written every loop. At 50Hz this covers ~80ms — enough for typical PhotonVision ML pipeline latency. `getPoseAtTime(t)` linearly interpolates between the two bracketing entries.
+`SwerveDrive` keeps a 10-entry `PoseHistory` ring buffer of (timestamp → Pose2d) snapshots, written every loop. At 50Hz this spans 180 ms (N entries span (N − 1) × 20 ms), covering typical PhotonVision ML pipeline latency (20–60 ms) with margin. `getPoseAtTime(t)` linearly interpolates position between the two bracketing entries and takes the shorter way around for heading.
 
 This buffer is for game piece back-projection **only** — AprilTag latency compensation is already handled internally by WPILib's `SwerveDrivePoseEstimator` and does not need this buffer.
 

@@ -82,7 +82,8 @@ src/main/java/frc/lib/
 │   ├── SwerveModule.java                   ← takes IMotorIO drive/steer + IAbsoluteEncoderIO
 │   ├── SwerveHardware.java                 ← motor/encoder TYPE → MotorIOConfig / encoder
 │   ├── DriveInput.java
-│   └── DriveOdometryState.java
+│   ├── DriveOdometryState.java
+│   └── PoseHistory.java                    ← timestamped pose ring buffer for getPoseAtTime()
 │
 └── mechanisms/                             ← one folder per mechanism
     ├── shooter/
@@ -128,7 +129,7 @@ src/main/java/frc/robot/
 │
 ├── subsystems/
 │   ├── swerveDrive/
-│   │   └── SwerveDrive.java                (implements IAimDriveState; 4-entry pose history ring buffer)
+│   │   └── SwerveDrive.java                (implements IAimDriveState; 10-entry pose history via PoseHistory)
 │   └── vision/
 │       ├── VisionSubsystem.java
 │       ├── RobotPoseEstimate.java
@@ -335,7 +336,7 @@ Owns all four modules and the IMU. The only way to move the robot.
 | `getDimension(key)` | Geometry query: "wheel-base", "frame-perimeter", "bumper-perimeter" |
 
 **Pose history ring buffer:**
-`SwerveDrive` maintains a 4-entry ring buffer of `(Pose2d, timestamp)` pairs, written every loop after `poseEstimator.update()`. `getPoseAtTime()` linearly interpolates between bracketing entries; at 50Hz the buffer covers ~80ms, which encompasses typical PhotonVision ML detection latency (20–60ms). Used exclusively by `GamePieceVisionSubsystem` — AprilTag latency compensation is handled internally by WPILib's `SwerveDrivePoseEstimator.addVisionMeasurement()`.
+`SwerveDrive` keeps a 10-entry `PoseHistory` (`frc.lib.swerve`) ring buffer of `(Pose2d, timestamp)` pairs, written every loop after `poseEstimator.update()`. `getPoseAtTime()` linearly interpolates position between bracketing entries and takes the shorter way around for heading; at 50Hz the buffer spans 180 ms (N entries span (N − 1) × 20 ms), covering PhotonVision ML detection latency (20–60ms) with margin. Used exclusively by `GamePieceVisionSubsystem` — AprilTag latency compensation is handled internally by WPILib's `SwerveDrivePoseEstimator.addVisionMeasurement()`.
 
 **PathPlanner integration:**
 | Method | Description |

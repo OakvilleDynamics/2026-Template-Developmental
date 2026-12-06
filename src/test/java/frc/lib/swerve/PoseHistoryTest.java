@@ -148,6 +148,17 @@ class PoseHistoryTest {
     }
 
     @Test
+    void tenEntriesAt50HzInterpolateAFrame150MsOld() {
+        // SwerveDrive uses 10 entries: they span 9 × 20 ms = 180 ms, so a slow ML frame
+        // captured 150 ms ago is still interpolated rather than snapped to the oldest pose.
+        PoseHistory h = new PoseHistory(10);
+        for (int i = 0; i < 10; i++) h.add(pose(i, 0, 0), i * DT);   // x = 0 … 9 m, t = 0 … 0.18 s
+
+        double now = 9 * DT;
+        assertPose(pose(1.5, 0, 0), h.getPoseAtTime(now - 0.150).orElseThrow());
+    }
+
+    @Test
     void duplicateTimestampsDoNotProduceNaN() {
         PoseHistory h = new PoseHistory(4);
         h.add(pose(1, 1, 45), 1.0);

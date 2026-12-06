@@ -13,7 +13,8 @@ import edu.wpi.first.math.geometry.Rotation2d;
  * interpolates between the two entries that bracket the requested time, or returns the nearest
  * stored entry when the time is outside the buffered window.
  *
- * <p>At 50 Hz, a 4-entry buffer spans 60 ms between its oldest and newest entries.
+ * <p>At 50 Hz, N entries span (N − 1) × 20 ms between the oldest and newest entries,
+ * e.g. 10 entries span 180 ms.
  */
 public final class PoseHistory {
 
