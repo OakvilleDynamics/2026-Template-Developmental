@@ -18,7 +18,7 @@ import edu.wpi.first.wpilibj.RobotController;
  * rotations (fullRange = 1); the offset is the raw rotation reading when the
  * module points in its zero direction.
  */
-public class ThriftyAnalogEncoder implements IAbsoluteEncoderIO {
+public class ThriftyAnalogEncoder implements IAbsoluteEncoderIO, AutoCloseable {
 
     private final AnalogInput   input;
     private final AnalogEncoder encoder;
@@ -52,5 +52,12 @@ public class ThriftyAnalogEncoder implements IAbsoluteEncoderIO {
     /** Raw voltage for telemetry. Should span about 0 to 5 V over one turn. */
     public double getRawVolts() {
         return input.getVoltage();
+    }
+
+    /** Releases the analog port so it can be opened again (tests, simulation restarts). */
+    @Override
+    public void close() {
+        encoder.close();
+        input.close();
     }
 }
