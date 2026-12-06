@@ -40,6 +40,41 @@ class ShooterCalculatorTest {
         return calc().calculateStaticShot("Hub", 0, 0, distanceFt, 0, 180);
     }
 
+    /** Static shot from {@code distanceFt} using any profile (turret limits ±90°). */
+    private static ShooterOutput shotFrom(ShotProfile profile, double distanceFt) {
+        return new ShooterCalculator(profile, 50, 3, -90, 90, -90, 90)
+            .calculateStaticShot("Hub", 0, 0, distanceFt, 0, 180);
+    }
+
+    private static void assertFiniteAndFlaggedOutOfRange(ShooterOutput out) {
+        assertTrue(Double.isFinite(out.rpm), "rpm must be finite, was " + out.rpm);
+        assertTrue(Double.isFinite(out.hoodAngle), "hood angle must be finite, was " + out.hoodAngle);
+        assertTrue(out.warnings.contains(ShooterWarning.DISTANCE_OUT_OF_TABLE_RANGE),
+            "should warn DISTANCE_OUT_OF_TABLE_RANGE, warnings were " + out.warnings);
+    }
+
+    // ── Degenerate tables (bug B4) ────────────────────────────────────────────
+
+    @Test
+    void singleRowTableNeverReturnsNaN() {
+        // Every hood group needs two rows to interpolate; with one row, every group is skipped.
+        ShotProfile oneRow = new ShotProfile(new LookupEntry[] {
+            new LookupEntry("Hub", 3000, 60.0, 10, 0, 0.5),
+        }, 0.0, 0.0, 10.0);
+        assertFiniteAndFlaggedOutOfRange(shotFrom(oneRow, 12.0));
+    }
+
+    @Test
+    void duplicateDistanceAtTheTableEdgeNeverReturnsInfinity() {
+        // Extrapolating below 10 ft uses the two shortest rows; both at 10 ft divides by zero.
+        ShotProfile dup = new ShotProfile(new LookupEntry[] {
+            new LookupEntry("Hub", 3000, 60.0, 10, 0, 0.5),
+            new LookupEntry("Hub", 3100, 60.0, 10, 0, 0.5),
+            new LookupEntry("Hub", 4000, 60.0, 20, 0, 0.8),
+        }, 0.0, 0.0, 10.0);
+        assertFiniteAndFlaggedOutOfRange(shotFrom(dup, 5.0));
+    }
+
     @Test
     void exactDistanceUsesTableRowAndLowestHoodAngle() {
         ShooterOutput out = shotFrom(8.0);           // 8 ft exists in both groups
