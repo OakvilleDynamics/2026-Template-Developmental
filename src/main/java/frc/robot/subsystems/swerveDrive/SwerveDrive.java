@@ -33,6 +33,7 @@ import frc.lib.hardware.gyro.IGyroIO;
 import frc.lib.mechanisms.shooter.IAimDriveState;
 import frc.lib.swerve.DriveInput;
 import frc.lib.swerve.DriveOdometryState;
+import frc.lib.swerve.PoseHistory;
 import frc.lib.swerve.SwerveModule;
 import frc.lib.util.Units;
 
@@ -144,10 +145,8 @@ public class SwerveDrive extends SubsystemBase implements IAimDriveState {
     // ─────────────────────────────────────────────────────────────────────────
     // At 50 Hz, 4 entries covers ~80 ms — enough for typical PhotonVision
     // ML detection pipeline latency (20–60 ms).
-    private static final int POSE_HISTORY_SIZE     = 4;
-    private final Pose2d[]   poseHistory           = new Pose2d[POSE_HISTORY_SIZE];
-    private final double[]   poseHistoryTimestamps = new double[POSE_HISTORY_SIZE];
-    private int              poseHistoryHead       = 0;
+    private static final int  POSE_HISTORY_SIZE = 4;
+    private final PoseHistory poseHistory       = new PoseHistory(POSE_HISTORY_SIZE);
 
     // ─────────────────────────────────────────────────────────────────────────
     // Constructor
@@ -277,9 +276,7 @@ public class SwerveDrive extends SubsystemBase implements IAimDriveState {
 
         // Write latest estimated pose into the ring buffer for getPoseAtTime()
         double now = Timer.getTimestamp();
-        poseHistory[poseHistoryHead]           = poseEstimator.getEstimatedPosition();
-        poseHistoryTimestamps[poseHistoryHead] = now;
-        poseHistoryHead = (poseHistoryHead + 1) % POSE_HISTORY_SIZE;
+        poseHistory.add(poseEstimator.getEstimatedPosition(), now);
         double dt  = Math.max(now - prevTimestamp, 1e-4);
         prevTimestamp = now;
 
@@ -598,45 +595,7 @@ public class SwerveDrive extends SubsystemBase implements IAimDriveState {
      * @return  Robot Pose2d at that time, or nearest available if out of window
      */
     public Pose2d getPoseAtTime(double timestampSecs) {
-        // Find how many entries are populated (null check)
-        int filled = 0;
-        for (Pose2d p : poseHistory) { if (p != null) filled++; }
-        if (filled == 0) return getPose();   // buffer not yet populated
-
-        // Collect valid entries in chronological order
-        // Ring buffer reads: start from the oldest entry = current head (next write slot)
-        Pose2d  bestPose  = null;
-        double  bestDelta = Double.MAX_VALUE;
-        Pose2d  prevPose  = null;
-        double  prevTs    = 0;
-
-        for (int i = 0; i < POSE_HISTORY_SIZE; i++) {
-            int idx = (poseHistoryHead + i) % POSE_HISTORY_SIZE;
-            Pose2d p = poseHistory[idx];
-            double t = poseHistoryTimestamps[idx];
-            if (p == null) { prevPose = null; continue; }
-
-            // Check if this entry and the previous bracket the requested timestamp
-            if (prevPose != null && prevTs <= timestampSecs && t >= timestampSecs) {
-                double span = t - prevTs;
-                double frac = (span > 1e-6) ? (timestampSecs - prevTs) / span : 0.0;
-                double x = prevPose.getX()                 + frac * (p.getX()                 - prevPose.getX());
-                double y = prevPose.getY()                 + frac * (p.getY()                 - prevPose.getY());
-                double h = prevPose.getRotation().getRadians()
-                           + frac * (p.getRotation().getRadians() - prevPose.getRotation().getRadians());
-                return new Pose2d(x, y, new Rotation2d(h));
-            }
-
-            // Track nearest entry in case we need to fall back
-            double delta = Math.abs(t - timestampSecs);
-            if (delta < bestDelta) { bestDelta = delta; bestPose = p; }
-
-            prevPose = p;
-            prevTs   = t;
-        }
-
-        // Timestamp outside window — return nearest stored entry
-        return bestPose != null ? bestPose : getPose();
+        return poseHistory.getPoseAtTime(timestampSecs).orElseGet(this::getPose);
     }
     public boolean   isPointedAtTarget()   { return headingPID.atSetpoint(); }
     public boolean   isHeadingLockActive() { return headingLockActive; }
