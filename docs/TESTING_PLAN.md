@@ -41,7 +41,7 @@ in the same commit as the tests it describes.
 | Phase | Scope | Done / total | Status |
 |---|---|---|---|
 | 0 | Tooling | 3 / 3 | Done |
-| 1 | Pure logic and edge cases | 2 / 18 | In progress |
+| 1 | Pure logic and edge cases | 5 / 18 | In progress |
 | 2 | Mechanism and command logic (fakes) | 0 / 10 | Not started |
 | 3A | Sim objects | 0 / 8 | Not started |
 | 3B | Closed-loop sim tests | 0 / 7 | Not started |
@@ -183,13 +183,18 @@ No hardware, no doubles. Cover the normal case first, then the edges.
 
 #### `MotorIOConfig`
 
-**Status:** Not started · **Test:** `lib/hardware/motor/MotorIOConfigTest`
+**Status:** In progress (waiting on [Q2](#open-questions)) · **Test:** `lib/hardware/motor/MotorIOConfigTest`
+(14 tests) · Coverage 100% / 100% · **Bug:** [B3](#bugs-found), fixed
 
-- [ ] Builder rejects a null vendor
-- [ ] Builder rejects `gearRatio` of 0 and below
-- [ ] Soft limits default to NaN (disabled), one side can be set alone
-- [ ] Reverse limit above forward limit: decide reject or allow, then test it
-- [ ] `toBuilder()` copies every field
+- [x] Builder rejects a null vendor
+- [x] Builder rejects `gearRatio` of 0 and below, and NaN / infinity (B3); allows < 1 (overdrive)
+- [x] Documented defaults (soft limits NaN, brake on, 40 / 60 A, 250 / 4 Hz, …)
+- [x] One soft limit can be set alone
+- [x] `withGains(double[])`: 5 values default kA to 0; 6 values; null / wrong length rejected
+- [x] `hasMotionProfile()` only for positive cruise velocity
+- [x] `toBuilder()` and `withCanId()` copy every field: checked by reflection, with a guard
+    that the fixture sets every field (mutation-tested: deleting a `toBuilder` line fails both)
+- [ ] Reverse limit above forward limit: see [Q2](#open-questions)
 
 #### `MotorModels`
 
@@ -225,11 +230,12 @@ The encoder is ratiometric to the **5 V** rail (not 3.3 V as first planned).
 
 #### `DriveInput`
 
-**Status:** Not started · **Test:** `lib/swerve/DriveInputTest`
+**Status:** Done · **Test:** `lib/swerve/DriveInputTest` (6 tests) · Coverage 100%
 
-- [ ] ft/s → m/s on construction
-- [ ] Zero input
-- [ ] Center of rotation kept in meters, robot-relative
+- [x] ft/s → m/s on construction, checked against 0.3048 m/ft (not `Units`)
+- [x] `stopped()` and zero input
+- [x] Omega passed through; center of rotation kept in meters; 3-argument constructor pivots at center
+- [x] ft/s getters return the original input
 
 #### `DriveOdometryState`
 
@@ -241,28 +247,38 @@ but only because the swerve tests run it. Nothing checks its values yet.
 
 #### `SwerveHardware`
 
-**Status:** Not started · **Test:** `lib/swerve/SwerveHardwareTest`
+**Status:** Done · **Test:** `lib/swerve/SwerveHardwareTest` (40 cases) · Coverage 88% / 80%
+(the rest is the CANcoder branch and unreachable `default:` branches)
 
-- [ ] Every `DriveMotorType` maps to the right vendor and current limits
-- [ ] Every `SteerMotorType` maps to the right vendor and current limits
-- [ ] Every `AbsoluteEncoderType` builds the right encoder class
-- [ ] Unsupported types throw
+- [x] Every `DriveMotorType` / `SteerMotorType` matches the vendor and current-limit tables in
+    the Javadoc (`@EnumSource`: a new enum value without an expected row fails)
+- [x] Caller's CAN ID, inversion, gear ratio, gains passed through; brake mode on
+- [x] Drive ramps 0.1 / 0.02 s, none on Nova; steer wraps, no closed-loop ramp
+- [x] Only Nova steer sets the Minion motor-type check
+- [x] `THRIFTY_ANALOG` builds a `ThriftyAnalogEncoder`
+- [x] Inversion rejected for CANcoder and Through Bore; Through Bore rejects a non-REV motor
+- [ ] `CTRE_CANCODER` builds a `CTRECANcoderEncoder`: needs Phoenix sim (Phase 3 vendor checks)
+- Unsupported types: not testable, every enum value has a `case`
 
 ### `frc.lib.mechanisms.shooter`
 
 #### `ShotProfile`
 
-**Status:** Not started · **Test:** `lib/mechanisms/shooter/ShotProfileTest`
+**Status:** Done · **Test:** `lib/mechanisms/shooter/ShotProfileTest` (4 tests) · Coverage 100%
 
-- [ ] Empty table throws
-- [ ] Single-row table
-- [ ] Rows out of distance order
-- [ ] Two rows at the same distance
+- [x] Null or empty table throws
+- [x] Table is copied, so later edits to the caller's array don't change it
+- [x] Pivot geometry, speed warning, and every `LookupEntry` column kept
+- Lookup cases (single row, unsorted rows, duplicate distances) moved to `ShooterCalculator`
+    below: they test the lookup, not the profile
 
 #### `ShooterCalculator` (extend `ShooterCalculatorTest`)
 
-**Status:** Not started
+**Status:** In progress · **Bug:** [B4](#bugs-found), fix waiting on a decision · **Open:** [Q3](#open-questions)
 
+- [x] Rows out of distance order (the existing table is deliberately unsorted)
+- [x] Single-row table returns finite output + out-of-range warning: **fails today** (B4)
+- [x] Two rows at the same distance at the table edge: **fails today** (B4)
 - [ ] Distance zero (target directly over the pivot)
 - [ ] Robot faster than the speed-warning threshold
 - [ ] Time-of-flight iteration converges, and more iterations don't change the answer
@@ -603,6 +619,8 @@ The first real check that the physics-based `FF` factories produce the right vol
 | ID | Class | Bug | Test | Fix |
 |---|---|---|---|---|
 | B1 | `SwerveDrive.getPoseAtTime()` (now `PoseHistory`) | Heading interpolated as raw radians: 179° → −179° gave 0° at the midpoint instead of 180°; −170° → 170° gave −85° at 25% instead of −175°. Game-piece back-projection put pieces behind the robot when it faced near 180°. | `7fa2e25` | `0325255` |
+| B3 | `MotorIOConfig.withGearRatio()` | Checked `ratio <= 0`, which is false for NaN, so NaN and infinity were accepted; NaN turns every position and setpoint into NaN. The only gear ratio check (`MechanismConfig` passes values through). | `f12f01c` | `a7732eb` |
+| B4 | `ShooterCalculator` table lookup | A one-row table returns NaN rpm / hood / ToF for any other distance (groups with < 2 rows are skipped), and two rows at the same distance at the table edge give ±Infinity rpm when extrapolating (divide by zero). No warning either way. Likely early in a season. | `77b191e` | Waiting on decision |
 | B2 | `ThriftyAnalogEncoder.getAbsoluteAngleRad()` | Returned 2π instead of 0 when the reading equals the offset (`MathUtil.inputModulus(x, 0, 1)` maps a whole turn to 1). Breaks the [0, 2π) contract; likely right after measuring offsets. Low severity: 2π and 0 point the same way. | `e85aa78` | `35ce09a` |
 
 ## Open questions
@@ -612,6 +630,9 @@ Behavior a test surfaced that needs a decision before changing.
 | ID | Where | Question | Status |
 |---|---|---|---|
 | Q1 | `SwerveDrive.POSE_HISTORY_SIZE` | 4 entries at 50 Hz span **60 ms** (oldest to newest), not the "~80 ms" its comments and CLAUDE.md claim. CLAUDE.md quotes ML detection latency of 20–60 ms, so slow frames sit at the edge and fall back to the oldest pose without interpolating (about 8 cm of error per extra 20 ms at 4 m/s). Raise the capacity (e.g. 10 = 180 ms) and fix the comments? | **Resolved 2026-12-06:** raised to 10 entries (180 ms); comments, CLAUDE.md and ARCHITECTURE.md corrected. |
+| Q2 | `MotorIOConfig.withSoftLimits()` (and `MechanismConfig`) | Soft limits are never checked against each other. Reverse above forward is accepted; on a TalonFX that blocks motion in both directions. Reject it when both sides are set? | Open |
+| Q3 | `ShooterCalculator` hood-group choice | The group whose bracket midpoint is closest to the distance wins, even if that group has to *extrapolate* while another group *interpolates*. Example: hood 30° rows at 5 and 25 ft, hood 40° rows at 18 and 20 ft; at 21 ft the 40° group wins (midpoint 19, off by 2) over the 30° group (midpoint 15, off by 6), so it extrapolates and warns. Prefer any group that brackets the distance? | Open |
+| Q4 | B4 fix | (a) One-row fallback: when no group has two rows, use the nearest row's values and warn out-of-range. (b) Duplicates: reject rows with the same target, hood angle, and distance when building the `ShotProfile` (which RPM is right is ambiguous). Recommended: both. | Open |
 
 ---
 
@@ -624,6 +645,7 @@ Line % / branch %, from `./gradlew coverageSummary`. Add a row when a phase fini
 | 2026-12-06 | `256ad61` | 111 | 48% / 37% | 7% / 1% | 32% / 25% |
 | 2026-12-06 | `35ce09a` | 119 | 49% / 37% | 7% / 1% | 33% / 25% |
 | 2026-12-06 | `0325255` | 132 | 49% / 38% | 7% / 1% | 33% / 27% |
+| 2026-12-07 | `77b191e` | 199 (2 failing, B4) | 53% / 42% | 7% / 1% | 35% / 30% |
 
 ---
 
@@ -636,3 +658,4 @@ Line % / branch %, from `./gradlew coverageSummary`. Add a row when a phase fini
 | 2026-12-06 | JaCoCo walkthrough on `ThriftyAnalogEncoder` (0% → 100%, 8 tests). Found and fixed B2. Phase 0 done. 119 tests passing. Next: B1 (`PoseHistory`). |
 | 2026-12-06 | B1: extracted `PoseHistory` from `SwerveDrive`, 13 tests, fixed heading wrap. Raised Q1 (pose history window is 60 ms, not 80). 132 tests passing. |
 | 2026-12-06 | Q1: pose history raised from 4 to 10 entries (180 ms window); docs corrected; window test added. 133 tests passing. |
+| 2026-12-07 | Phase 1: `MotorIOConfig` (B3 found and fixed), `DriveInput`, `SwerveHardware`, `ShotProfile`; B4 tests committed failing. Raised Q2–Q4. 199 tests, 2 failing by design (B4). |
