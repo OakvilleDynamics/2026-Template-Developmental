@@ -38,7 +38,7 @@ in the same commit as the tests it describes.
 
 | Phase | Scope | Done / total | Status |
 |---|---|---|---|
-| 0 | Tooling | 0 / 3 | Not started |
+| 0 | Tooling | 2 / 3 | In progress (walkthrough left) |
 | 1 | Pure logic and edge cases | 0 / 18 | Not started |
 | 2 | Mechanism and command logic (fakes) | 0 / 10 | Not started |
 | 3A | Sim objects | 0 / 8 | Not started |
@@ -58,21 +58,30 @@ in the same commit as the tests it describes.
 | `Dashboard` | `lib/util/DashboardTest` | 4 |
 | package rules | `lib/ArchitectureTest` | 4 |
 | `SwerveDrive` (gyro only) | `robot/subsystems/swerveDrive/SwerveDriveGyroTest` | 4 |
-| `ThriftyAnalogEncoder` math | `lib/hardware/encoder/EncoderMathTest` | 2 |
+| `CTRECANcoderEncoder` angle math | `lib/hardware/encoder/EncoderMathTest` | 2 |
 
 Existing test doubles in `src/test/java`: `FakeMotorIO`, `FakeAbsoluteEncoderIO`, `FakeGyroIO`.
 They record what was commanded and return whatever a test writes into them. They do not move.
+
+Shared test helpers in `src/test/java/frc/lib/testing/` (added in Phase 0):
+
+- `HalExtension`: put `@ExtendWith(HalExtension.class)` on any test class that needs the HAL
+- `TestAsserts.assertAngleDegEquals` / `assertRotationEquals`: wrap-aware angle compares
 
 ---
 
 ## Running the tests
 
 ```bash
-JAVA_HOME=~/wpilib/2026/jdk ./gradlew test
+export JAVA_HOME=~/wpilib/2026/jdk
+./gradlew test               # tests + HTML coverage report
+./gradlew coverageSummary    # tests + per-class coverage table in the terminal, lowest first
 ```
 
 `JAVA_HOME` is needed from a plain terminal; VS Code sets it from `.vscode/settings.json`.
-Results: `build/reports/tests/test/index.html`.
+
+- Test results: `build/reports/tests/test/index.html`
+- Coverage: `build/reports/jacoco/test/html/index.html`
 
 ---
 
@@ -82,6 +91,8 @@ Results: `build/reports/tests/test/index.html`.
 - Method names state the behavior: `seedAtExactlyHalfTurnStillPointsBackward()`, not `testSeed2()`.
 - No `Thread.sleep()` or wall-clock time. Sim tests step a fixed `dt = 0.02 s`.
 - Compare doubles with a named tolerance, e.g. `POSITION_TOL_DEG = 0.5`.
+- Compare angles with `TestAsserts.assertAngleDegEquals`, never plain `assertEquals`.
+- Tests that need the HAL use `@ExtendWith(HalExtension.class)`, not their own `HAL.initialize()`.
 - Edge cases to consider for every class: zero, negative, NaN / ±Infinity, empty input,
     wraparound at ±180°, exactly at a limit, just inside and just outside a limit.
 
@@ -91,7 +102,7 @@ Results: `build/reports/tests/test/index.html`.
 
 ### JaCoCo code coverage
 
-**Status:** Not started
+**Status:** In progress · `build.gradle` (`jacoco` plugin, `jacocoTestReport`, `coverageSummary`)
 
 **What it is.** JaCoCo watches the code while `./gradlew test` runs and records which lines
 and branches the tests actually executed. It writes an HTML report: green lines ran, red lines
@@ -103,24 +114,26 @@ usually means a missing edge case (e.g. the `else` never ran). 100% green can st
 bugs: the pose-buffer bug below would show as green, because the line ran, but no test checked
 the 180° wrap.
 
-- [ ] Add the `jacoco` plugin to `build.gradle`, with the HTML report generated after `test`
-- [ ] Exclude template stubs (`ExampleCommand`, `ExampleSubsystem`, `Main`) from the report
-- [ ] Record the first numbers in [Coverage](#coverage)
+- [x] Add the `jacoco` plugin to `build.gradle`, with the HTML report generated after `test`
+- [x] Exclude template stubs (`ExampleCommand`, `ExampleSubsystem`, `Main`, `Constants`) from the report
+- [x] `./gradlew coverageSummary` prints a per-class table in the terminal
+- [x] Record the first numbers in [Coverage](#coverage)
 - [ ] Walk through one report together: find a red block, write the test, watch it turn green
 
 ### Shared test setup
 
-**Status:** Not started
+**Status:** Done · `src/test/java/frc/lib/testing/`
 
-- [ ] One shared HAL init (JUnit extension or base helper) instead of repeating
-    `HAL.initialize()` in each class
-- [ ] Shared tolerance helpers (`assertAngleEquals(expDeg, actDeg, tol)` that handles wraparound)
+- [x] `HalExtension`: one HAL init per test JVM; `MechanismUnitTest`, `SwerveModuleTest`,
+    `SwerveDriveGyroTest` moved onto it
+- [x] `TestAsserts.assertAngleDegEquals` / `assertRotationEquals`, wrap-aware, fail on
+    NaN / Infinity; tested by `TestAssertsTest` (5 tests)
 
 ### Documentation
 
-**Status:** Not started
+**Status:** Done
 
-- [ ] Add the `JAVA_HOME` note and the test and coverage commands to the README
+- [x] New `README.md` with the `JAVA_HOME` note, build / test / coverage commands, and doc links
 
 ---
 
@@ -173,9 +186,10 @@ No hardware, no doubles. Cover the normal case first, then the edges.
 - [ ] Spot-check stall torque, stall current, free speed against datasheets for each motor
 - [ ] `kT = stallTorque / stallCurrent` holds for each motor
 
-#### `ThriftyAnalogEncoder` (extend `EncoderMathTest`)
+#### `ThriftyAnalogEncoder`
 
-**Status:** Not started
+**Status:** Not started · **Test:** `lib/hardware/encoder/ThriftyAnalogEncoderTest` · Coverage 0%:
+`EncoderMathTest` only covers the CANcoder math.
 
 - [ ] With `AnalogInputSim`: 0 V, 1.65 V, 3.3 V map to 0, 0.5, ~1 rotation
 - [ ] Offset applied, result wraps into [0, 1)
@@ -200,7 +214,8 @@ No hardware, no doubles. Cover the normal case first, then the edges.
 
 #### `DriveOdometryState`
 
-**Status:** Not started · **Test:** `lib/swerve/DriveOdometryStateTest`
+**Status:** Not started · **Test:** `lib/swerve/DriveOdometryStateTest` · Coverage shows 100%,
+but only because the swerve tests run it. Nothing checks its values yet.
 
 - [ ] Blend alpha 0 → pure encoder, alpha 1 → pure IMU, alpha 0.5 → midpoint
 - [ ] CoR velocity and acceleration from known inputs
@@ -563,11 +578,11 @@ The first real check that the physics-based `FF` factories produce the right vol
 
 ## Coverage
 
-Fill in after JaCoCo is added (Phase 0). Line % / branch %.
+Line % / branch %, from `./gradlew coverageSummary`. Add a row when a phase finishes or the numbers move a lot.
 
-| Date | Commit | `frc.lib` | `frc.robot` | Overall |
-|---|---|---|---|---|
-| | | | | |
+| Date | Commit | Tests | `frc.lib` | `frc.robot` | Overall |
+|---|---|---|---|---|---|
+| 2026-12-06 | `256ad61` | 111 | 48% / 37% | 7% / 1% | 32% / 25% |
 
 ---
 
@@ -576,3 +591,4 @@ Fill in after JaCoCo is added (Phase 0). Line % / branch %.
 | Date | Work done |
 |---|---|
 | 2026-12-05 | Revived branch (fast-forward to master `7447a62`), renamed to `unit-tests`. Baseline 106 tests passing. Wrote this plan. Found B1 while reading for edge cases. |
+| 2026-12-06 | Phase 0: JaCoCo + `coverageSummary` task, `HalExtension` and `TestAsserts` (3 classes migrated), `README.md`. 111 tests passing. Baseline coverage 32% lines / 25% branches. Left: JaCoCo walkthrough together. |
