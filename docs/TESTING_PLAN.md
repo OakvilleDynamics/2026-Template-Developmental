@@ -272,7 +272,7 @@ but only because the swerve tests run it. Nothing checks its values yet.
 
 #### `SwerveDrive` pose history → new class `PoseHistory`
 
-**Status:** Done · **Test:** `lib/swerve/PoseHistoryTest` (13 tests) · Coverage 100% / 100% ·
+**Status:** Done · **Test:** `lib/swerve/PoseHistoryTest` (14 tests) · Coverage 100% / 100% ·
 **Seam:** ring buffer moved from `SwerveDrive` to `lib/swerve/PoseHistory` (`fb745c6`) ·
 **Bug:** [B1](#bugs-found), fixed · **Open:** [Q1](#open-questions)
 
@@ -285,6 +285,7 @@ but only because the swerve tests run it. Nothing checks its values yet.
 - [x] Before the oldest entry / after the newest returns the nearest entry
 - [x] Oldest entries overwritten once full; interpolation still works across the wrap point
 - [x] Duplicate timestamps don't produce NaN
+- [x] 10 entries at 50 Hz still interpolate a frame 150 ms old (Q1)
 
 #### `RobotPoseEstimate`
 
@@ -610,7 +611,7 @@ Behavior a test surfaced that needs a decision before changing.
 
 | ID | Where | Question | Status |
 |---|---|---|---|
-| Q1 | `SwerveDrive.POSE_HISTORY_SIZE` | 4 entries at 50 Hz span **60 ms** (oldest to newest), not the "~80 ms" its comments and CLAUDE.md claim. CLAUDE.md quotes ML detection latency of 20–60 ms, so slow frames sit at the edge and fall back to the oldest pose without interpolating (about 8 cm of error per extra 20 ms at 4 m/s). Raise the capacity (e.g. 10 = 180 ms) and fix the comments? | Open |
+| Q1 | `SwerveDrive.POSE_HISTORY_SIZE` | 4 entries at 50 Hz span **60 ms** (oldest to newest), not the "~80 ms" its comments and CLAUDE.md claim. CLAUDE.md quotes ML detection latency of 20–60 ms, so slow frames sit at the edge and fall back to the oldest pose without interpolating (about 8 cm of error per extra 20 ms at 4 m/s). Raise the capacity (e.g. 10 = 180 ms) and fix the comments? | **Resolved 2026-12-06:** raised to 10 entries (180 ms); comments, CLAUDE.md and ARCHITECTURE.md corrected. |
 
 ---
 
@@ -634,3 +635,4 @@ Line % / branch %, from `./gradlew coverageSummary`. Add a row when a phase fini
 | 2026-12-06 | Phase 0: JaCoCo + `coverageSummary` task, `HalExtension` and `TestAsserts` (3 classes migrated), `README.md`. 111 tests passing. Baseline coverage 32% lines / 25% branches. Left: JaCoCo walkthrough together. |
 | 2026-12-06 | JaCoCo walkthrough on `ThriftyAnalogEncoder` (0% → 100%, 8 tests). Found and fixed B2. Phase 0 done. 119 tests passing. Next: B1 (`PoseHistory`). |
 | 2026-12-06 | B1: extracted `PoseHistory` from `SwerveDrive`, 13 tests, fixed heading wrap. Raised Q1 (pose history window is 60 ms, not 80). 132 tests passing. |
+| 2026-12-06 | Q1: pose history raised from 4 to 10 entries (180 ms window); docs corrected; window test added. 133 tests passing. |
