@@ -23,8 +23,9 @@ import frc.lib.mechanisms.shooter.ShotProfile.LookupEntry;
  * <p>Columns: targetType | rpm | hoodAngle | distance (ft) | xExitVel (ft/s) | ToF (s)
  * ToF column: populate with measured values — 0.0 is a placeholder.
  *
- * <p>Multiple hood angle groups per target type are supported. The interpolator
- * picks the group whose bracket midpoint best matches the actual distance.
+ * <p>Multiple hood angle groups per target type are supported (a group = all rows for one
+ * target at one hood angle). The calculator picks the group closest to measured data: distance
+ * to the group's nearest row, counted double when the group would have to extrapolate.
  *
  * <h2>Turret limits</h2>
  *

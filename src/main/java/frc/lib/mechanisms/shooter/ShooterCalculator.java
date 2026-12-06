@@ -51,6 +51,16 @@ import frc.lib.control.MechanismConfig;
  */
 public class ShooterCalculator {
 
+    /**
+     * How many feet of interpolation one foot of extrapolation counts as when choosing a hood
+     * group. Extrapolating has no measured row on the far side to bound the error. Move this
+     * into ShotProfile if tuning shows it needs to differ per robot.
+     */
+    private static final double EXTRAPOLATION_PENALTY = 2.0;
+
+    /** Hood-group scores within this many feet are a tie (guards against rounding). */
+    private static final double SCORE_TIE_TOLERANCE_FT = 1e-9;
+
     // =========================================================================
     // Constructor / instance configuration
     // =========================================================================
@@ -546,8 +556,10 @@ public class ShooterCalculator {
     // Interpolation
     //
     // Filters by targetType, then by hood angle groups, interpolates RPM and
-    // ToF on distance, selects the hood angle group whose bracket midpoint is
-    // closest to the measured distance.
+    // ToF on distance, selects the hood angle group closest to measured data:
+    // distance to its nearest row, × EXTRAPOLATION_PENALTY when it must
+    // extrapolate. DISTANCE_OUT_OF_TABLE_RANGE only when no group brackets
+    // the distance.
     //
     // Exact-distance hits: use that entry's values directly. If multiple hood
     // angles share the exact distance, the lower hood angle is preferred.
@@ -592,15 +604,20 @@ public class ShooterCalculator {
                     exactMatch.timeOfFlight);
         }
 
-        // --- Bracketing interpolation ---
-        double bestAngle     = Double.NaN;
-        double bestRPM       = Double.NaN;
-        double bestToF       = Double.NaN;
-        double bestDeviation = Double.MAX_VALUE;
-        boolean outOfRange   = false;
+        // --- Choose a hood group, then interpolate (or extrapolate) along it ---
+        // Each group is scored by how far the distance is from its nearest measured row, since
+        // accuracy depends on closeness to real data. Extrapolating has no second row on the far
+        // side to bound it, so its distance counts EXTRAPOLATION_PENALTY times. Lowest score
+        // wins; ties go to an interpolating group, then to the lowest hood angle.
+        double  bestAngle        = Double.NaN;
+        double  bestRPM          = Double.NaN;
+        double  bestToF          = Double.NaN;
+        double  bestScore        = Double.POSITIVE_INFINITY;
+        boolean bestExtrapolates = true;
+        boolean anyGroupBrackets = false;
 
         for (double angle : uniqueAngles) {
-            LookupEntry[] group = getEntriesForAngle(targetType, angle);
+            LookupEntry[] group = getEntriesForAngle(targetType, angle);   // sorted by distance
             if (group.length < 2) continue;
 
             LookupEntry lower = null;
@@ -615,32 +632,34 @@ public class ShooterCalculator {
                 }
             }
 
-            // Out-of-range: extrapolate using the two nearest entries on the closest side
-            boolean thisGroupOutOfRange = false;
-            if (lower == null) {
+            boolean extrapolates;
+            double  score;
+            if (lower == null) {               // shorter than the group's shortest row
                 lower = group[0];
                 upper = group[1];
-                thisGroupOutOfRange = true;
-            } else if (upper == null) {
+                extrapolates = true;
+                score = (lower.distance - distanceFt) * EXTRAPOLATION_PENALTY;
+            } else if (upper == null) {        // longer than the group's longest row
                 lower = group[group.length - 2];
                 upper = group[group.length - 1];
-                thisGroupOutOfRange = true;
+                extrapolates = true;
+                score = (distanceFt - upper.distance) * EXTRAPOLATION_PENALTY;
+            } else {                           // bracketed (exact matches returned above)
+                extrapolates = false;
+                score = Math.min(distanceFt - lower.distance, upper.distance - distanceFt);
+                anyGroupBrackets = true;
             }
 
-            double t               = (distanceFt - lower.distance) / (upper.distance - lower.distance);
-            double interpolatedRPM = lower.rpm          + t * (upper.rpm          - lower.rpm);
-            double interpolatedToF = lower.timeOfFlight + t * (upper.timeOfFlight - lower.timeOfFlight);
-
-            double midpoint  = (lower.distance + upper.distance) / 2.0;
-            double deviation = Math.abs(distanceFt - midpoint);
-
-            if (deviation < bestDeviation) {
-                bestDeviation = deviation;
-                bestAngle     = angle;
-                bestRPM       = interpolatedRPM;
-                bestToF       = interpolatedToF;
-                outOfRange    = thisGroupOutOfRange;
+            if (!isBetterGroup(score, extrapolates, angle, bestScore, bestExtrapolates, bestAngle)) {
+                continue;
             }
+
+            double t = (distanceFt - lower.distance) / (upper.distance - lower.distance);
+            bestAngle        = angle;
+            bestRPM          = lower.rpm          + t * (upper.rpm          - lower.rpm);
+            bestToF          = lower.timeOfFlight + t * (upper.timeOfFlight - lower.timeOfFlight);
+            bestScore        = score;
+            bestExtrapolates = extrapolates;
         }
 
         // No hood group has two rows to interpolate between (e.g. a one-row table early in
@@ -651,7 +670,9 @@ public class ShooterCalculator {
             return new InterpolationResult(nearest.hoodAngle, nearest.rpm, nearest.timeOfFlight);
         }
 
-        if (outOfRange) {
+        // Out of range only when no group covers the distance. A short extrapolation chosen
+        // over a wide bracket is still inside the table.
+        if (!anyGroupBrackets) {
             warnings.add(ShooterWarning.DISTANCE_OUT_OF_TABLE_RANGE);
         }
 
@@ -692,6 +713,19 @@ public class ShooterCalculator {
             if (e.targetType.equals(targetType)) return true;
         }
         return false;
+    }
+
+    /**
+     * Whether a hood group beats the best so far: lower score; on a tie, an interpolating group
+     * over an extrapolating one, then the lower hood angle (so table order never decides).
+     */
+    private static boolean isBetterGroup(double score, boolean extrapolates, double hoodAngle,
+                                         double bestScore, boolean bestExtrapolates,
+                                         double bestHoodAngle) {
+        if (score < bestScore - SCORE_TIE_TOLERANCE_FT) return true;
+        if (score > bestScore + SCORE_TIE_TOLERANCE_FT) return false;
+        if (extrapolates != bestExtrapolates)            return !extrapolates;
+        return hoodAngle < bestHoodAngle;
     }
 
     /** Row of {@code targetType} closest in distance; ties go to the lowest hood angle. */

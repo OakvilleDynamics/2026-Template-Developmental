@@ -11,8 +11,9 @@ package frc.lib.mechanisms.shooter;
  *
  * <p>Columns: targetType | rpm | hoodAngle | distance (ft) | xExitVel (ft/s) | ToF (s)
  * Rows need not be sorted. Multiple hood-angle groups per target type are
- * supported; the interpolator picks the group whose bracket best fits. Two rows with the
- * same target type, hood angle and distance are rejected.
+ * supported (a group = all rows for one target type at one hood angle). ShooterCalculator
+ * picks the group closest to measured data and interpolates RPM along it; it never mixes
+ * hood angles. Two rows with the same target type, hood angle and distance are rejected.
  *
  * <h2>Pivot frame</h2>
  *
