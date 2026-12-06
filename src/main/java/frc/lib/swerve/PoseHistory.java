@@ -73,9 +73,9 @@ public final class PoseHistory {
                 double frac = (span > 1e-6) ? (timestampSecs - prevTs) / span : 0.0;
                 double x = prevPose.getX()                 + frac * (p.getX()                 - prevPose.getX());
                 double y = prevPose.getY()                 + frac * (p.getY()                 - prevPose.getY());
-                double h = prevPose.getRotation().getRadians()
-                           + frac * (p.getRotation().getRadians() - prevPose.getRotation().getRadians());
-                return Optional.of(new Pose2d(x, y, new Rotation2d(h)));
+                // Heading takes the shorter way around: 179° → −179° passes through 180°, not 0°
+                Rotation2d h = prevPose.getRotation().interpolate(p.getRotation(), frac);
+                return Optional.of(new Pose2d(x, y, h));
             }
 
             // Track nearest entry in case we need to fall back
