@@ -9,13 +9,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import edu.wpi.first.hal.HAL;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import frc.lib.hardware.motor.FakeMotorIO;
 import frc.lib.hardware.motor.MotorVendor;
+import frc.lib.testing.HalExtension;
 import frc.lib.util.ConfigVerifyResult;
 
 /**
@@ -25,15 +24,11 @@ import frc.lib.util.ConfigVerifyResult;
  *
  * <p>Each test uses a unique mechanism name so dashboard keys never collide.
  */
+@ExtendWith(HalExtension.class)
 class MechanismUnitTest {
 
     private static final double EPS = 1e-9;
     private static int nameCounter = 0;
-
-    @BeforeAll
-    static void initHal() {
-        assertTrue(HAL.initialize(500, 0));
-    }
 
     private static String uniqueName() {
         return "TestMech" + (nameCounter++);

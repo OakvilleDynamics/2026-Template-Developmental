@@ -7,12 +7,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-import edu.wpi.first.hal.HAL;
 import edu.wpi.first.math.MathUtil;
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.kinematics.SwerveModulePosition;
@@ -22,6 +21,7 @@ import frc.lib.hardware.encoder.FakeAbsoluteEncoderIO;
 import frc.lib.hardware.motor.FakeMotorIO;
 import frc.lib.hardware.motor.MotorIOConfig;
 import frc.lib.hardware.motor.MotorVendor;
+import frc.lib.testing.HalExtension;
 import frc.lib.util.ConfigVerifyResult;
 import frc.lib.util.Dashboard;
 
@@ -32,6 +32,7 @@ import frc.lib.util.Dashboard;
  *
  * <p>Each test uses a unique module name so dashboard keys never collide.
  */
+@ExtendWith(HalExtension.class)
 class SwerveModuleTest {
 
     private static final double EPS = 1e-9;
@@ -43,11 +44,6 @@ class SwerveModuleTest {
     private static final double[] STEER_GAINS = { 7.0, 8.0, 9.0, 10.0, 11.0, 0.0 };
 
     private static int nameCounter = 0;
-
-    @BeforeAll
-    static void initHal() {
-        assertTrue(HAL.initialize(500, 0));
-    }
 
     /** A module on fakes, with the fakes exposed so tests can drive and inspect them. */
     private static final class Rig {

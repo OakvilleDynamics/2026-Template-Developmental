@@ -1,23 +1,22 @@
 package frc.robot.subsystems.swerveDrive;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import edu.wpi.first.hal.HAL;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import frc.lib.hardware.encoder.FakeAbsoluteEncoderIO;
 import frc.lib.hardware.gyro.FakeGyroIO;
 import frc.lib.hardware.motor.FakeMotorIO;
 import frc.lib.swerve.DriveInput;
 import frc.lib.swerve.SwerveModule;
+import frc.lib.testing.HalExtension;
 
 /**
  * Proves SwerveDrive runs on an injected IGyroIO with no Pigeon or CAN bus:
  * yaw is read from the gyro, zeroed through it, and used for field-relative drive.
  */
+@ExtendWith(HalExtension.class)
 class SwerveDriveGyroTest {
 
     private static final double EPS = 1e-6;
@@ -27,11 +26,6 @@ class SwerveDriveGyroTest {
     private static final double ONE_FTPS_IN_MPS = 0.3048;
 
     private static int nameCounter = 0;
-
-    @BeforeAll
-    static void initHal() {
-        assertTrue(HAL.initialize(500, 0));
-    }
 
     private static final class Rig {
         final FakeGyroIO gyro = new FakeGyroIO();
