@@ -21,7 +21,7 @@ From-scratch swerve drive robot codebase for **FRC Team 8719**, built using:
 - **Modules:** Thrifty Narrow swerve (×4 — FL, FR, BL, BR)
 - **Drive motors:** Kraken X60 (TalonFX, Phoenix 6)
 - **Steer motors:** Minion (TalonFX, Phoenix 6)
-- **Steer encoders:** Thrifty absolute analog encoders (0–3.3V, roboRIO analog ports)
+- **Steer encoders:** Thrifty absolute analog encoders (ratiometric 0–5 V on the 5 V rail, roboRIO analog ports)
 - **IMU:** CTRE Pigeon 2.0 (CAN ID: `CANIDs.PIGEON2`; accessed through `IGyroIO` / `CTREPigeon2Gyro`; calibration done via Phoenix Tuner X, not in code)
 
 ### Vision
