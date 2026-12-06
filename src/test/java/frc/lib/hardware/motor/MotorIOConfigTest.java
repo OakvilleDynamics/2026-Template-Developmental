@@ -156,6 +156,22 @@ class MotorIOConfigTest {
     }
 
     @Test
+    void reverseSoftLimitAtOrAboveForwardIsRejected() {
+        // Reverse above forward leaves no legal position: a TalonFX then blocks both directions.
+        MotorIOConfig.Builder b = MotorIOConfig.builder(1, MotorVendor.CTRE_TALONFX);
+        assertThrows(IllegalArgumentException.class, () -> b.withSoftLimits(0.5, -0.5));
+        assertThrows(IllegalArgumentException.class, () -> b.withSoftLimits(0.25, 0.25));
+    }
+
+    @Test
+    void aDisabledSoftLimitIsNeverComparedWithTheOther() {
+        MotorIOConfig.Builder b = MotorIOConfig.builder(1, MotorVendor.CTRE_TALONFX);
+        b.withSoftLimits(5.0, Double.NaN);
+        b.withSoftLimits(Double.NaN, -5.0);
+        b.withSoftLimits(Double.NaN, Double.NaN);
+    }
+
+    @Test
     void motionProfileIsOnOnlyForPositiveCruiseVelocity() {
         assertFalse(MotorIOConfig.builder(1, MotorVendor.CTRE_TALONFX)
             .withMotionProfile(0, 10, 0).build().hasMotionProfile());

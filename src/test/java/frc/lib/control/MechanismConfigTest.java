@@ -133,4 +133,17 @@ class MechanismConfigTest {
                 .withFollowerConfig(new MotorConstants.FollowMode[]{ MotorConstants.FollowMode.MECHANICAL },
                                     new boolean[]{ false }, new int[]{ 1 }));   // follows itself
     }
+
+    @Test
+    void reverseSoftLimitAtOrAboveForwardIsRejected() {
+        // Caught here in degrees, where it was written, not later as rotations in MotorIOConfig.
+        assertThrows(IllegalArgumentException.class, () -> threeMotorElevator().withSoftLimits(90.0, -90.0));
+        assertThrows(IllegalArgumentException.class, () -> threeMotorElevator().withSoftLimits(45.0, 45.0));
+    }
+
+    @Test
+    void aDisabledSoftLimitIsNeverComparedWithTheOther() {
+        threeMotorElevator().withSoftLimits(180.0, Double.NaN).build();
+        threeMotorElevator().withSoftLimits(Double.NaN, -180.0).build();
+    }
 }
