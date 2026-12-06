@@ -41,7 +41,7 @@ in the same commit as the tests it describes.
 | Phase | Scope | Done / total | Status |
 |---|---|---|---|
 | 0 | Tooling | 3 / 3 | Done |
-| 1 | Pure logic and edge cases | 5 / 18 | In progress |
+| 1 | Pure logic and edge cases | 6 / 18 | In progress |
 | 2 | Mechanism and command logic (fakes) | 0 / 10 | Not started |
 | 3A | Sim objects | 0 / 8 | Not started |
 | 3B | Closed-loop sim tests | 0 / 7 | Not started |
@@ -183,8 +183,8 @@ No hardware, no doubles. Cover the normal case first, then the edges.
 
 #### `MotorIOConfig`
 
-**Status:** In progress (waiting on [Q2](#open-questions)) · **Test:** `lib/hardware/motor/MotorIOConfigTest`
-(14 tests) · Coverage 100% / 100% · **Bug:** [B3](#bugs-found), fixed
+**Status:** Done · **Test:** `lib/hardware/motor/MotorIOConfigTest`
+(16 tests) · Coverage 100% / 100% · **Bug:** [B3](#bugs-found), fixed · [Q2](#open-questions) resolved
 
 - [x] Builder rejects a null vendor
 - [x] Builder rejects `gearRatio` of 0 and below, and NaN / infinity (B3); allows < 1 (overdrive)
@@ -194,7 +194,8 @@ No hardware, no doubles. Cover the normal case first, then the edges.
 - [x] `hasMotionProfile()` only for positive cruise velocity
 - [x] `toBuilder()` and `withCanId()` copy every field: checked by reflection, with a guard
     that the fixture sets every field (mutation-tested: deleting a `toBuilder` line fails both)
-- [ ] Reverse limit above forward limit: see [Q2](#open-questions)
+- [x] Reverse soft limit at or above forward rejected; a NaN side never compared (Q2; same check
+    and tests added to `MechanismConfig`, in degrees)
 
 #### `MotorModels`
 
@@ -267,6 +268,9 @@ but only because the swerve tests run it. Nothing checks its values yet.
 **Status:** Done · **Test:** `lib/mechanisms/shooter/ShotProfileTest` (4 tests) · Coverage 100%
 
 - [x] Null or empty table throws
+- [x] Duplicate rows (same target, hood angle, distance) rejected; same distance across hood
+    angles or targets allowed (B4)
+- [x] The robot's real `ShooterConstants.PROFILE` builds (`robot/constants/ShooterConstantsTest`)
 - [x] Table is copied, so later edits to the caller's array don't change it
 - [x] Pivot geometry, speed warning, and every `LookupEntry` column kept
 - Lookup cases (single row, unsorted rows, duplicate distances) moved to `ShooterCalculator`
@@ -274,11 +278,12 @@ but only because the swerve tests run it. Nothing checks its values yet.
 
 #### `ShooterCalculator` (extend `ShooterCalculatorTest`)
 
-**Status:** In progress · **Bug:** [B4](#bugs-found), fix waiting on a decision · **Open:** [Q3](#open-questions)
+**Status:** In progress · **Bug:** [B4](#bugs-found), fixed · **Open:** [Q3](#open-questions)
 
 - [x] Rows out of distance order (the existing table is deliberately unsorted)
-- [x] Single-row table returns finite output + out-of-range warning: **fails today** (B4)
-- [x] Two rows at the same distance at the table edge: **fails today** (B4)
+- [x] One-row table, and one row per hood group, hold the nearest row and warn out-of-range (B4)
+- [x] Duplicate rows at the table edge: now rejected by `ShotProfile` (B4)
+- [ ] Hood-group choice prefers the group nearest real data ([Q3](#open-questions), design pending)
 - [ ] Distance zero (target directly over the pivot)
 - [ ] Robot faster than the speed-warning threshold
 - [ ] Time-of-flight iteration converges, and more iterations don't change the answer
@@ -620,7 +625,7 @@ The first real check that the physics-based `FF` factories produce the right vol
 |---|---|---|---|---|
 | B1 | `SwerveDrive.getPoseAtTime()` (now `PoseHistory`) | Heading interpolated as raw radians: 179° → −179° gave 0° at the midpoint instead of 180°; −170° → 170° gave −85° at 25% instead of −175°. Game-piece back-projection put pieces behind the robot when it faced near 180°. | `7fa2e25` | `0325255` |
 | B3 | `MotorIOConfig.withGearRatio()` | Checked `ratio <= 0`, which is false for NaN, so NaN and infinity were accepted; NaN turns every position and setpoint into NaN. The only gear ratio check (`MechanismConfig` passes values through). | `f12f01c` | `a7732eb` |
-| B4 | `ShooterCalculator` table lookup | A one-row table returns NaN rpm / hood / ToF for any other distance (groups with < 2 rows are skipped), and two rows at the same distance at the table edge give ±Infinity rpm when extrapolating (divide by zero). No warning either way. Likely early in a season. | `77b191e` | Waiting on decision |
+| B4 | `ShooterCalculator` table lookup | A one-row table returns NaN rpm / hood / ToF for any other distance (groups with < 2 rows are skipped), and two rows at the same distance at the table edge give ±Infinity rpm when extrapolating (divide by zero). No warning either way. Likely early in a season. | `77b191e`, `be862d6` | `cdcb74c` (nearest-row fallback), `0284147` (`ShotProfile` rejects duplicate rows) |
 | B2 | `ThriftyAnalogEncoder.getAbsoluteAngleRad()` | Returned 2π instead of 0 when the reading equals the offset (`MathUtil.inputModulus(x, 0, 1)` maps a whole turn to 1). Breaks the [0, 2π) contract; likely right after measuring offsets. Low severity: 2π and 0 point the same way. | `e85aa78` | `35ce09a` |
 
 ## Open questions
@@ -630,9 +635,9 @@ Behavior a test surfaced that needs a decision before changing.
 | ID | Where | Question | Status |
 |---|---|---|---|
 | Q1 | `SwerveDrive.POSE_HISTORY_SIZE` | 4 entries at 50 Hz span **60 ms** (oldest to newest), not the "~80 ms" its comments and CLAUDE.md claim. CLAUDE.md quotes ML detection latency of 20–60 ms, so slow frames sit at the edge and fall back to the oldest pose without interpolating (about 8 cm of error per extra 20 ms at 4 m/s). Raise the capacity (e.g. 10 = 180 ms) and fix the comments? | **Resolved 2026-12-06:** raised to 10 entries (180 ms); comments, CLAUDE.md and ARCHITECTURE.md corrected. |
-| Q2 | `MotorIOConfig.withSoftLimits()` (and `MechanismConfig`) | Soft limits are never checked against each other. Reverse above forward is accepted; on a TalonFX that blocks motion in both directions. Reject it when both sides are set? | Open |
-| Q3 | `ShooterCalculator` hood-group choice | The group whose bracket midpoint is closest to the distance wins, even if that group has to *extrapolate* while another group *interpolates*. Example: hood 30° rows at 5 and 25 ft, hood 40° rows at 18 and 20 ft; at 21 ft the 40° group wins (midpoint 19, off by 2) over the 30° group (midpoint 15, off by 6), so it extrapolates and warns. Prefer any group that brackets the distance? | Open |
-| Q4 | B4 fix | (a) One-row fallback: when no group has two rows, use the nearest row's values and warn out-of-range. (b) Duplicates: reject rows with the same target, hood angle, and distance when building the `ShotProfile` (which RPM is right is ambiguous). Recommended: both. | Open |
+| Q2 | `MotorIOConfig.withSoftLimits()` (and `MechanismConfig`) | Soft limits are never checked against each other. Reverse above forward is accepted; on a TalonFX that blocks motion in both directions. Reject it when both sides are set? | **Resolved 2026-12-07:** rejected in `MotorIOConfig` and `MechanismConfig` when reverse ≥ forward (`cc40ad8`). |
+| Q3 | `ShooterCalculator` hood-group choice | The group whose bracket midpoint is closest to the distance wins, even if that group has to *extrapolate* while another group *interpolates*. Example: hood 30° rows at 5 and 25 ft, hood 40° rows at 18 and 20 ft; at 21 ft the 40° group wins (midpoint 19, off by 2) over the 30° group (midpoint 15, off by 6), so it extrapolates and warns. Prefer any group that brackets the distance? | **Design proposed 2026-12-07, waiting on approval.** User's point: a tight pair extrapolated 1 ft can beat a 20 ft-wide interpolation. Also found: the midpoint metric is backward for interpolation (the midpoint is where interpolation is *least* accurate), so it prefers wide brackets. Proposal: score each group by distance to its nearest row, ×2 when it must extrapolate; lowest score wins; warn out-of-range only when no group brackets the distance. |
+| Q4 | B4 fix | (a) One-row fallback: when no group has two rows, use the nearest row's values and warn out-of-range. (b) Duplicates: reject rows with the same target, hood angle, and distance when building the `ShotProfile` (which RPM is right is ambiguous). Recommended: both. | **Resolved 2026-12-07:** both applied (B4). |
 
 ---
 
@@ -659,3 +664,4 @@ Line % / branch %, from `./gradlew coverageSummary`. Add a row when a phase fini
 | 2026-12-06 | B1: extracted `PoseHistory` from `SwerveDrive`, 13 tests, fixed heading wrap. Raised Q1 (pose history window is 60 ms, not 80). 132 tests passing. |
 | 2026-12-06 | Q1: pose history raised from 4 to 10 entries (180 ms window); docs corrected; window test added. 133 tests passing. |
 | 2026-12-07 | Phase 1: `MotorIOConfig` (B3 found and fixed), `DriveInput`, `SwerveHardware`, `ShotProfile`; B4 tests committed failing. Raised Q2–Q4. 199 tests, 2 failing by design (B4). |
+| 2026-12-07 | B4 fixed (nearest-row fallback + duplicate rows rejected), robot shot table test, Q2 fixed (soft limit order in both config builders). Q3 design proposed. 206 tests passing. |
