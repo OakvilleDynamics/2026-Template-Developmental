@@ -38,8 +38,8 @@ in the same commit as the tests it describes.
 
 | Phase | Scope | Done / total | Status |
 |---|---|---|---|
-| 0 | Tooling | 2 / 3 | In progress (walkthrough left) |
-| 1 | Pure logic and edge cases | 0 / 18 | Not started |
+| 0 | Tooling | 3 / 3 | Done |
+| 1 | Pure logic and edge cases | 1 / 18 | In progress |
 | 2 | Mechanism and command logic (fakes) | 0 / 10 | Not started |
 | 3A | Sim objects | 0 / 8 | Not started |
 | 3B | Closed-loop sim tests | 0 / 7 | Not started |
@@ -102,7 +102,7 @@ export JAVA_HOME=~/wpilib/2026/jdk
 
 ### JaCoCo code coverage
 
-**Status:** In progress · `build.gradle` (`jacoco` plugin, `jacocoTestReport`, `coverageSummary`)
+**Status:** Done · `build.gradle` (`jacoco` plugin, `jacocoTestReport`, `coverageSummary`)
 
 **What it is.** JaCoCo watches the code while `./gradlew test` runs and records which lines
 and branches the tests actually executed. It writes an HTML report: green lines ran, red lines
@@ -118,7 +118,17 @@ the 180° wrap.
 - [x] Exclude template stubs (`ExampleCommand`, `ExampleSubsystem`, `Main`, `Constants`) from the report
 - [x] `./gradlew coverageSummary` prints a per-class table in the terminal
 - [x] Record the first numbers in [Coverage](#coverage)
-- [ ] Walk through one report together: find a red block, write the test, watch it turn green
+- [x] Walk through one report together: find a red block, write the test, watch it turn green
+    (`ThriftyAnalogEncoder`, 0% → 100%; found [B2](#bugs-found) along the way)
+
+**Lessons from the walkthrough:**
+
+- Pick cases from the class's *contract* (interface docs, comments), not from its lines. One
+    call per method turns everything green and proves almost nothing.
+- Green means "ran", not "checked". Line 41 of `ThriftyAnalogEncoder` was B2 and would have
+    shown green under any test that called it.
+- When a test fails, find out whether the test or the code is wrong before changing either.
+    Read the library source (`~/wpilib/2026/maven/**/*-sources.jar`) instead of guessing.
 
 ### Shared test setup
 
@@ -188,12 +198,19 @@ No hardware, no doubles. Cover the normal case first, then the edges.
 
 #### `ThriftyAnalogEncoder`
 
-**Status:** Not started · **Test:** `lib/hardware/encoder/ThriftyAnalogEncoderTest` · Coverage 0%:
-`EncoderMathTest` only covers the CANcoder math.
+**Status:** Done · **Test:** `lib/hardware/encoder/ThriftyAnalogEncoderTest` (8 tests) ·
+Coverage 0% → 100% · **Bug:** [B2](#bugs-found), fixed
 
-- [ ] With `AnalogInputSim`: 0 V, 1.65 V, 3.3 V map to 0, 0.5, ~1 rotation
-- [ ] Offset applied, result wraps into [0, 1)
-- [ ] Inverted reading, including the "exactly 1 at zero" case
+The encoder is ratiometric to the **5 V** rail (not 3.3 V as first planned).
+
+- [x] Reading at the offset is exactly 0 (B2)
+- [x] Quarter turn past the offset is π/2
+- [x] Just below the offset wraps to just under 2π
+- [x] Inverted runs the other way
+- [x] Inverted at the offset is 0, not 2π (B2)
+- [x] 5 V rail sag doesn't shift the angle
+- [x] Raw rotations / volts ignore offset and inversion
+- [x] `close()` releases the port (new method, added for testing)
 
 #### `CTRECANcoderEncoder`, `REVThroughBoreEncoder`, `CTREPigeon2Gyro`
 
@@ -408,6 +425,12 @@ that.
 
 Rules for all sim objects:
 
+- **WPILib sim gotcha:** in simulation, `AnalogEncoder` (and likely other WPILib sensors with a
+    `SimDevice`) ignores its input pin and returns a separate sim value, skipping offset and
+    inversion. Tests that need the robot's code path turn the device off with
+    `SimDeviceDataJNI.setSimDeviceEnabled("AnalogEncoder", false)` (see
+    `ThriftyAnalogEncoderTest`). `SimAbsoluteEncoderIO` and `simulateJava` must account for this.
+
 - Deterministic: fixed `dt`, seeded noise, no real time
 - WPILib only, no vendor imports
 - Physics constants from `MotorModels`, so the sim and the `FF` factories agree
@@ -573,6 +596,7 @@ The first real check that the physics-based `FF` factories produce the right vol
 | ID | Class | Bug | Test | Fix |
 |---|---|---|---|---|
 | B1 | `SwerveDrive.getPoseAtTime()` | Heading interpolated as raw radians: between 179° and −179° it returns 0° instead of 180°. Game-piece back-projection puts pieces behind the robot when it faces near 180°. | — | — |
+| B2 | `ThriftyAnalogEncoder.getAbsoluteAngleRad()` | Returned 2π instead of 0 when the reading equals the offset (`MathUtil.inputModulus(x, 0, 1)` maps a whole turn to 1). Breaks the [0, 2π) contract; likely right after measuring offsets. Low severity: 2π and 0 point the same way. | `e85aa78` | `35ce09a` |
 
 ---
 
@@ -583,6 +607,7 @@ Line % / branch %, from `./gradlew coverageSummary`. Add a row when a phase fini
 | Date | Commit | Tests | `frc.lib` | `frc.robot` | Overall |
 |---|---|---|---|---|---|
 | 2026-12-06 | `256ad61` | 111 | 48% / 37% | 7% / 1% | 32% / 25% |
+| 2026-12-06 | `35ce09a` | 119 | 49% / 37% | 7% / 1% | 33% / 25% |
 
 ---
 
@@ -592,3 +617,4 @@ Line % / branch %, from `./gradlew coverageSummary`. Add a row when a phase fini
 |---|---|
 | 2026-12-05 | Revived branch (fast-forward to master `7447a62`), renamed to `unit-tests`. Baseline 106 tests passing. Wrote this plan. Found B1 while reading for edge cases. |
 | 2026-12-06 | Phase 0: JaCoCo + `coverageSummary` task, `HalExtension` and `TestAsserts` (3 classes migrated), `README.md`. 111 tests passing. Baseline coverage 32% lines / 25% branches. Left: JaCoCo walkthrough together. |
+| 2026-12-06 | JaCoCo walkthrough on `ThriftyAnalogEncoder` (0% → 100%, 8 tests). Found and fixed B2. Phase 0 done. 119 tests passing. Next: B1 (`PoseHistory`). |
