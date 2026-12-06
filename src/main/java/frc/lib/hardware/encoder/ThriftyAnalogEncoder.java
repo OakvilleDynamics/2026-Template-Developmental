@@ -1,6 +1,5 @@
 package frc.lib.hardware.encoder;
 
-import edu.wpi.first.math.MathUtil;
 import edu.wpi.first.wpilibj.AnalogEncoder;
 import edu.wpi.first.wpilibj.AnalogInput;
 import edu.wpi.first.wpilibj.RobotController;
@@ -37,8 +36,10 @@ public class ThriftyAnalogEncoder implements IAbsoluteEncoderIO, AutoCloseable {
 
     @Override
     public double getAbsoluteAngleRad() {
-        // AnalogEncoder returns [0, 1], with exactly 1 at zero when inverted — wrap to [0, 1)
-        return MathUtil.inputModulus(encoder.get(), 0.0, 1.0) * 2.0 * Math.PI;
+        // AnalogEncoder returns (0, 1] (a whole turn reads 1, not 0); wrap to [0, 1).
+        // Not MathUtil.inputModulus: it also maps a whole turn to the top of the range.
+        double rot = encoder.get();
+        return (rot - Math.floor(rot)) * 2.0 * Math.PI;
     }
 
     /**
