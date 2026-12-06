@@ -196,10 +196,17 @@ public final class MotorIOConfig {
             return this;
         }
 
-        /** Motor rotations per mechanism shaft rotation. */
+        /**
+         * Motor rotations per mechanism shaft rotation.
+         *
+         * @param ratio finite and &gt; 0
+         * @return this builder
+         */
         public Builder withGearRatio(double ratio) {
-            if (ratio <= 0.0)
-                throw new IllegalArgumentException("MotorIOConfig: gearRatio must be > 0, got " + ratio);
+            // Written as !(ratio > 0) so NaN is rejected too (NaN <= 0 is false)
+            if (!(ratio > 0.0) || Double.isInfinite(ratio))
+                throw new IllegalArgumentException(
+                    "MotorIOConfig: gearRatio must be finite and > 0, got " + ratio);
             this.gearRatio = ratio;
             return this;
         }
