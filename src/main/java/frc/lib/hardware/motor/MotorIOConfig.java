@@ -229,8 +229,19 @@ public final class MotorIOConfig {
                              gains.length == 6 ? gains[5] : 0.0);
         }
 
-        /** Soft limits in mechanism shaft rotations. Double.NaN leaves a side disabled. */
+        /**
+         * Soft limits in mechanism shaft rotations. Double.NaN leaves a side disabled.
+         *
+         * @param reverseRot lower bound, or NaN; must be below {@code forwardRot} when both are set
+         * @param forwardRot upper bound, or NaN
+         * @return this builder
+         */
         public Builder withSoftLimits(double reverseRot, double forwardRot) {
+            // NaN compares false, so a disabled side never trips this
+            if (reverseRot >= forwardRot)
+                throw new IllegalArgumentException(String.format(
+                    "MotorIOConfig: reverse soft limit (%.4f rot) must be below forward (%.4f rot)",
+                    reverseRot, forwardRot));
             this.softLimitReverseRot = reverseRot;
             this.softLimitForwardRot = forwardRot;
             return this;

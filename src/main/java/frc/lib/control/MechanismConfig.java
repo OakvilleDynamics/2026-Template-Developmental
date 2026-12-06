@@ -708,10 +708,17 @@ public final class MechanismConfig {
          * Set position soft limits (degrees, mechanism shaft).
          * Pass Double.NaN for either value to leave it disabled.
          *
-         * @param reverseDeg lower bound (most negative position)
+         * @param reverseDeg lower bound (most negative position); must be below
+         *                   {@code forwardDeg} when both are set
          * @param forwardDeg upper bound (most positive position)
+         * @return this builder
          */
         public Builder withSoftLimits(double reverseDeg, double forwardDeg) {
+            // NaN compares false, so a disabled side never trips this
+            if (reverseDeg >= forwardDeg)
+                throw new IllegalArgumentException(String.format(
+                    "MechanismConfig '%s': reverse soft limit (%.2f°) must be below forward (%.2f°)",
+                    name, reverseDeg, forwardDeg));
             this.softLimitReverseDeg = reverseDeg;
             this.softLimitForwardDeg = forwardDeg;
             return this;
