@@ -82,6 +82,81 @@ class ShooterCalculatorTest {
         assertEquals(50.0, out.hoodAngle, EPS);
     }
 
+    // ── Hood-group choice (Q3) ────────────────────────────────────────────────
+    // Each hood group is scored by how far the distance is from its nearest measured row,
+    // doubled when the group has to extrapolate. Lowest score wins.
+
+    private static LookupEntry hub(double hoodDeg, double distanceFt, double rpm) {
+        return new LookupEntry("Hub", rpm, hoodDeg, distanceFt, 0, 0.0);
+    }
+
+    @Test
+    void tightBracketBeatsAWideOneCenteredOnTheDistance() {
+        // 30° brackets 12 ft at its midpoint, 10 ft from either row; 40° is 1 ft from a row.
+        ShotProfile p = new ShotProfile(new LookupEntry[] {
+            hub(30, 2, 2000), hub(30, 22, 4000),
+            hub(40, 11, 3000), hub(40, 15, 3400),
+        }, 0, 0, 10);
+        ShooterOutput out = shotFrom(p, 12.0);
+        assertEquals(40.0, out.hoodAngle, EPS);
+        assertEquals(3100, out.rpm, EPS);
+        assertFalse(out.hasWarnings());
+    }
+
+    @Test
+    void shortExtrapolationBeatsAWideInterpolation() {
+        // 21 ft: 30° interpolates 4 ft from its 25 ft row (score 4); 40° extrapolates 1 ft
+        // past its 20 ft row (score 1 × 2 = 2).
+        ShotProfile p = new ShotProfile(new LookupEntry[] {
+            hub(30, 5, 2000), hub(30, 25, 4000),
+            hub(40, 18, 3000), hub(40, 20, 3200),
+        }, 0, 0, 10);
+        ShooterOutput out = shotFrom(p, 21.0);
+        assertEquals(40.0, out.hoodAngle, EPS);
+        assertEquals(3300, out.rpm, EPS);
+        // 21 ft is inside the table (the 30° group brackets it), so no out-of-range warning
+        assertFalse(out.warnings.contains(ShooterWarning.DISTANCE_OUT_OF_TABLE_RANGE));
+    }
+
+    @Test
+    void longExtrapolationLosesToAnInterpolation() {
+        // 23 ft: 30° interpolates 2 ft from its 25 ft row (score 2); 40° extrapolates 3 ft
+        // past 20 ft (score 6).
+        ShotProfile p = new ShotProfile(new LookupEntry[] {
+            hub(30, 5, 2000), hub(30, 25, 4000),
+            hub(40, 18, 3000), hub(40, 20, 3200),
+        }, 0, 0, 10);
+        ShooterOutput out = shotFrom(p, 23.0);
+        assertEquals(30.0, out.hoodAngle, EPS);
+        assertEquals(3800, out.rpm, EPS);
+        assertFalse(out.warnings.contains(ShooterWarning.DISTANCE_OUT_OF_TABLE_RANGE));
+    }
+
+    @Test
+    void tiedScoreGoesToTheInterpolatingGroup() {
+        // 20 ft: 30° interpolates 2 ft from its 18 ft row (score 2); 40° extrapolates 1 ft
+        // past 19 ft (score 1 × 2 = 2).
+        ShotProfile p = new ShotProfile(new LookupEntry[] {
+            hub(40, 15, 3000), hub(40, 19, 3400),
+            hub(30, 18, 2000), hub(30, 40, 4200),
+        }, 0, 0, 10);
+        ShooterOutput out = shotFrom(p, 20.0);
+        assertEquals(30.0, out.hoodAngle, EPS);
+        assertEquals(2200, out.rpm, EPS);
+    }
+
+    @Test
+    void tiedInterpolatingGroupsGoToTheLowestHoodAngle() {
+        // 12 ft is 2 ft from a row in both groups; table order must not decide.
+        ShotProfile p = new ShotProfile(new LookupEntry[] {
+            hub(40, 10, 3000), hub(40, 20, 4000),
+            hub(30, 10, 2000), hub(30, 14, 2400),
+        }, 0, 0, 10);
+        ShooterOutput out = shotFrom(p, 12.0);
+        assertEquals(30.0, out.hoodAngle, EPS);
+        assertEquals(2200, out.rpm, EPS);
+    }
+
     @Test
     void exactDistanceUsesTableRowAndLowestHoodAngle() {
         ShooterOutput out = shotFrom(8.0);           // 8 ft exists in both groups
