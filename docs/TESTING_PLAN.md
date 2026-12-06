@@ -1,0 +1,578 @@
+# Unit Testing Plan and Progress Tracker
+
+Goal: every class in this codebase has tests that run headless with `./gradlew test`.
+None of this code has been checked on a robot yet, so these tests are its first real check.
+
+**This file is the working tracker.** Read it at the start of a testing session and update it
+in the same commit as the tests it describes.
+
+---
+
+## How to use this file
+
+- Each class or sim object has its own subsection with a **Status** line and a checklist of
+    cases. Tick a case (`- [x]`) when its test is committed and passing.
+- Status values: `Not started` · `In progress` · `Done` · `Blocked (reason)`.
+- When a test finds a bug, add it to [Bugs found](#bugs-found) and link it from the class
+    subsection.
+- At the end of a session, update [Progress summary](#progress-summary), refresh
+    [Coverage](#coverage) if it changed, and add a line to [Session log](#session-log).
+- Ideas for new cases go straight into the class checklist, unticked.
+
+---
+
+## Decisions (agreed 2026-12-05)
+
+| Decision | Choice |
+|---|---|
+| Branch | `unit-tests` (renamed from `swerve-unit-tests`) |
+| Where sim objects live | `src/main/java/frc/lib/sim/`, so tests **and** `./gradlew simulateJava` can use them. WPILib only, no vendor imports (`ArchitectureTest` enforces this). |
+| Changes to production code so it can be tested (a "seam") | Allowed, each in its own commit, before the tests that use it |
+| Bug found by a test | Commit the failing test, then commit the fix separately |
+| Coverage | JaCoCo, report only, no pass/fail threshold (see [Phase 0](#phase-0--tooling)) |
+| Commits | One focused commit per test class or sim object |
+
+---
+
+## Progress summary
+
+| Phase | Scope | Done / total | Status |
+|---|---|---|---|
+| 0 | Tooling | 0 / 3 | Not started |
+| 1 | Pure logic and edge cases | 0 / 18 | Not started |
+| 2 | Mechanism and command logic (fakes) | 0 / 10 | Not started |
+| 3A | Sim objects | 0 / 8 | Not started |
+| 3B | Closed-loop sim tests | 0 / 7 | Not started |
+| 4 | Integration | 0 / 4 | Not started |
+
+**Baseline already in place (2026-12-05, `7447a62`):** 106 tests in 10 classes, all passing.
+
+| Class | Test file | Tests |
+|---|---|---|
+| `SwerveModule` | `lib/swerve/SwerveModuleTest` | 44 |
+| `MechanismUnit` | `lib/control/MechanismUnitTest` | 16 |
+| `FF` | `lib/control/ff/FFTest` | 12 |
+| `ShooterCalculator` | `lib/mechanisms/shooter/ShooterCalculatorTest` | 9 |
+| `MechanismConfig` | `lib/control/MechanismConfigTest` | 7 |
+| `Units` | `lib/util/UnitsTest` | 4 |
+| `Dashboard` | `lib/util/DashboardTest` | 4 |
+| package rules | `lib/ArchitectureTest` | 4 |
+| `SwerveDrive` (gyro only) | `robot/subsystems/swerveDrive/SwerveDriveGyroTest` | 4 |
+| `ThriftyAnalogEncoder` math | `lib/hardware/encoder/EncoderMathTest` | 2 |
+
+Existing test doubles in `src/test/java`: `FakeMotorIO`, `FakeAbsoluteEncoderIO`, `FakeGyroIO`.
+They record what was commanded and return whatever a test writes into them. They do not move.
+
+---
+
+## Running the tests
+
+```bash
+JAVA_HOME=~/wpilib/2026/jdk ./gradlew test
+```
+
+`JAVA_HOME` is needed from a plain terminal; VS Code sets it from `.vscode/settings.json`.
+Results: `build/reports/tests/test/index.html`.
+
+---
+
+## Conventions
+
+- One test class per production class: `FooTest`, same package, under `src/test/java`.
+- Method names state the behavior: `seedAtExactlyHalfTurnStillPointsBackward()`, not `testSeed2()`.
+- No `Thread.sleep()` or wall-clock time. Sim tests step a fixed `dt = 0.02 s`.
+- Compare doubles with a named tolerance, e.g. `POSITION_TOL_DEG = 0.5`.
+- Edge cases to consider for every class: zero, negative, NaN / ±Infinity, empty input,
+    wraparound at ±180°, exactly at a limit, just inside and just outside a limit.
+
+---
+
+## Phase 0 — Tooling
+
+### JaCoCo code coverage
+
+**Status:** Not started
+
+**What it is.** JaCoCo watches the code while `./gradlew test` runs and records which lines
+and branches the tests actually executed. It writes an HTML report: green lines ran, red lines
+never ran, yellow lines are branches (`if` / `switch`) where only some paths ran.
+
+**How to read it.** Coverage shows what is *untested*, not what is *correct*. A red block
+means no test touches it at all, so that's a good place for the next test. A yellow `if`
+usually means a missing edge case (e.g. the `else` never ran). 100% green can still hide
+bugs: the pose-buffer bug below would show as green, because the line ran, but no test checked
+the 180° wrap.
+
+- [ ] Add the `jacoco` plugin to `build.gradle`, with the HTML report generated after `test`
+- [ ] Exclude template stubs (`ExampleCommand`, `ExampleSubsystem`, `Main`) from the report
+- [ ] Record the first numbers in [Coverage](#coverage)
+- [ ] Walk through one report together: find a red block, write the test, watch it turn green
+
+### Shared test setup
+
+**Status:** Not started
+
+- [ ] One shared HAL init (JUnit extension or base helper) instead of repeating
+    `HAL.initialize()` in each class
+- [ ] Shared tolerance helpers (`assertAngleEquals(expDeg, actDeg, tol)` that handles wraparound)
+
+### Documentation
+
+**Status:** Not started
+
+- [ ] Add the `JAVA_HOME` note and the test and coverage commands to the README
+
+---
+
+## Phase 1 — Pure logic and edge conditions
+
+No hardware, no doubles. Cover the normal case first, then the edges.
+
+### `frc.lib.util`
+
+#### `Units` (extend `UnitsTest`)
+
+**Status:** Not started
+
+- [ ] `normalizeAngleDeg` at exactly −180, 180, 540, −540, 360·k
+- [ ] NaN and ±Infinity: decide whether they pass through or throw, then test that choice
+- [ ] Every `fromXToY` and its inverse round-trip
+
+#### `ConfigVerifier` / `ConfigVerifyResult`
+
+**Status:** Not started · **Test:** `lib/util/ConfigVerifierTest`
+
+- [ ] Results from several registered devices are combined
+- [ ] One failed device marks the whole run failed and names that device
+- [ ] `runAll()` is skipped in simulation
+- [ ] Each `verifyConfig()` is called exactly once per device (`FakeMotorIO.verifyCount`)
+
+#### `RobotLogger`
+
+**Status:** Not started · **Test:** `lib/util/RobotLoggerTest`
+
+- [ ] `init()` is safe to call twice
+- [ ] Cases to be listed after reading the class
+
+### `frc.lib.hardware`
+
+#### `MotorIOConfig`
+
+**Status:** Not started · **Test:** `lib/hardware/motor/MotorIOConfigTest`
+
+- [ ] Builder rejects a null vendor
+- [ ] Builder rejects `gearRatio` of 0 and below
+- [ ] Soft limits default to NaN (disabled), one side can be set alone
+- [ ] Reverse limit above forward limit: decide reject or allow, then test it
+- [ ] `toBuilder()` copies every field
+
+#### `MotorModels`
+
+**Status:** Not started · **Test:** `lib/hardware/motor/MotorModelsTest`
+
+- [ ] Spot-check stall torque, stall current, free speed against datasheets for each motor
+- [ ] `kT = stallTorque / stallCurrent` holds for each motor
+
+#### `ThriftyAnalogEncoder` (extend `EncoderMathTest`)
+
+**Status:** Not started
+
+- [ ] With `AnalogInputSim`: 0 V, 1.65 V, 3.3 V map to 0, 0.5, ~1 rotation
+- [ ] Offset applied, result wraps into [0, 1)
+- [ ] Inverted reading, including the "exactly 1 at zero" case
+
+#### `CTRECANcoderEncoder`, `REVThroughBoreEncoder`, `CTREPigeon2Gyro`
+
+**Status:** Not started · Lower priority; vendor sim state needed (`CANcoderSimState`,
+`Pigeon2SimState`, REV sim).
+
+- [ ] Units at the interface boundary (radians, wrap range) match `IAbsoluteEncoderIO` / `IGyroIO`
+
+### `frc.lib.swerve`
+
+#### `DriveInput`
+
+**Status:** Not started · **Test:** `lib/swerve/DriveInputTest`
+
+- [ ] ft/s → m/s on construction
+- [ ] Zero input
+- [ ] Center of rotation kept in meters, robot-relative
+
+#### `DriveOdometryState`
+
+**Status:** Not started · **Test:** `lib/swerve/DriveOdometryStateTest`
+
+- [ ] Blend alpha 0 → pure encoder, alpha 1 → pure IMU, alpha 0.5 → midpoint
+- [ ] CoR velocity and acceleration from known inputs
+
+#### `SwerveHardware`
+
+**Status:** Not started · **Test:** `lib/swerve/SwerveHardwareTest`
+
+- [ ] Every `DriveMotorType` maps to the right vendor and current limits
+- [ ] Every `SteerMotorType` maps to the right vendor and current limits
+- [ ] Every `AbsoluteEncoderType` builds the right encoder class
+- [ ] Unsupported types throw
+
+### `frc.lib.mechanisms.shooter`
+
+#### `ShotProfile`
+
+**Status:** Not started · **Test:** `lib/mechanisms/shooter/ShotProfileTest`
+
+- [ ] Empty table throws
+- [ ] Single-row table
+- [ ] Rows out of distance order
+- [ ] Two rows at the same distance
+
+#### `ShooterCalculator` (extend `ShooterCalculatorTest`)
+
+**Status:** Not started
+
+- [ ] Distance zero (target directly over the pivot)
+- [ ] Robot faster than the speed-warning threshold
+- [ ] Time-of-flight iteration converges, and more iterations don't change the answer
+- [ ] Soft limits read from `MechanismConfig` match the full constructor
+
+### `frc.robot`
+
+#### `SwerveDrive` pose history → new class `PoseHistory`
+
+**Status:** Not started · **Seam:** move the ring buffer out of `SwerveDrive` into
+`lib/swerve/PoseHistory` · **Bug:** [B1](#bugs-found)
+
+- [ ] Empty buffer falls back to the current pose
+- [ ] Exact timestamp match returns that entry
+- [ ] Between two entries interpolates x, y, and heading
+- [ ] **Heading across ±180° (179° → −179° gives 180°, not 0°)**: fails today
+- [ ] Before the oldest entry / after the newest returns the nearest entry
+- [ ] Buffer wraps after more than 4 writes and stays in time order
+
+#### `RobotPoseEstimate`
+
+**Status:** Not started · **Test:** `robot/subsystems/vision/RobotPoseEstimateTest`
+
+- [ ] `best()` with both invalid, one invalid, equal ambiguity
+- [ ] `invalid()` never wins over a valid estimate
+
+#### `AprilTagIgnore`, `FieldTargets`
+
+**Status:** Not started
+
+- [ ] `AprilTagIgnore.shouldIgnore()` true for listed IDs, false otherwise; `getSummary()` lists them all
+- [ ] `FieldTargets.get()` with an unknown key throws `IllegalArgumentException`
+
+#### `AprilTagFieldCal`
+
+**Status:** Not started · **Test:** `robot/util/AprilTagFieldCalTest`
+
+- [ ] No offsets → calibrated layout equals the baseline
+- [ ] `setTagOffset` moves only that tag after `rebuildLayout()`
+- [ ] `clearTagOffset` / `clearAllOffsets` restore the baseline
+- [ ] Unknown tag ID: decide behavior, then test it
+- [ ] Field length / width in feet match meters
+
+#### `FlightStickInputs`, `XboxInputs`
+
+**Status:** Not started · **Test:** `robot/controls/*Test` with `GenericHIDSim`
+
+- [ ] Sign conventions: stick forward → +forward, stick left → +left, CCW → +rotate
+- [ ] Deadband at, just under, and just over `INPUT_DEADBAND`
+- [ ] Flight stick CoR axes; Xbox CoR is zero
+
+#### Game-piece back-projection
+
+**Status:** Not started · **Seam:** move the ray-cast math out of
+`GamePieceVisionSubsystem.periodic()` into a static method
+
+- [ ] Piece straight ahead at a known distance
+- [ ] Piece off to the side (bearing adds camera yaw + target yaw)
+- [ ] Piece at or above the horizon (`tan ≤ 0`) is skipped
+- [ ] Robot rotated 90° and 180° on the field
+- [ ] Clustering: two close pieces form one cluster, two far pieces form two
+
+---
+
+## Phase 2 — Mechanism and command logic (fakes)
+
+These tests check what a class *decides*: which mode it commands, which state it moves to,
+what it refuses to do. Feedback is set by hand on the fakes.
+
+New fakes needed: `FakeAimDriveState`, `FakeAimDriveModes`, `FakeDriverInputs`.
+
+### `ShooterMechanism`
+
+**Status:** Not started · **Test:** `lib/mechanisms/shooter/ShooterMechanismTest`
+
+- [ ] `SEEKING → READY` when all parts are at setpoint; back to `SEEKING` when one leaves
+- [ ] `withReadyGate()` keeps it out of READY while the gate is false
+- [ ] Flywheel only (no turret, no hood) builds and runs
+- [ ] Builder errors (the `IllegalStateException` cases)
+
+### `ElevatorMechanism`
+
+**Status:** Not started · **Test:** `lib/mechanisms/elevator/ElevatorMechanismTest`
+
+- [ ] Inches ↔ shaft rotations both ways, using pulley radius
+- [ ] Each builder `IllegalStateException` / `IllegalArgumentException` case
+- [ ] Gravity, inertia, and centripetal FF terms each correct, and they add up
+- [ ] `SEEKING → READY` states
+
+### `ShooterAimController`
+
+**Status:** Not started · **Test:** `lib/mechanisms/shooter/ShooterAimControllerTest`
+
+- [ ] `IN_BOUNDS → WAITING_AT_FORWARD_LIMIT` and `→ WAITING_AT_REVERSE_LIMIT`
+- [ ] Waiting states return to `IN_BOUNDS` when heading comes back inside
+- [ ] Flip between waiting states when overshoot passes `deadZone × flipThresholdPct`
+- [ ] Bounds that cross ±180°
+- [ ] Static shot, `PHYSICAL_TURRET`: heading bound until in bounds, then static-shot lock
+- [ ] Static shot, `SWERVE_AS_TURRET`: point-at until pointed, then static-shot lock
+- [ ] On-the-move sets heading bound every loop
+- [ ] `clearAimMode()` always returns the drive to normal
+
+### `TeleopDrive`
+
+**Status:** Not started · **Test:** `robot/commands/TeleopDriveTest`
+
+- [ ] Each `DriveMode` calls the matching `SwerveDrive` method
+- [ ] `enable*` / `clearAimMode()` switch modes; `disablePointAt()` equals `clearAimMode()`
+- [ ] Speed and rotation scales applied
+
+### `XLockCommand`
+
+**Status:** Not started
+
+- [ ] All four modules at the X pattern with zero speed while running
+- [ ] Ends cleanly when the button is released
+
+### `VisionSubsystem` filtering
+
+**Status:** Not started · **Seam:** separate the filter logic from PhotonVision result fetching
+
+- [ ] Rejects: no targets / too few tags / ambiguity too high / pose jump too large
+- [ ] Accepts when all filters pass; `getBestPose()` picks the better camera
+
+### `VisionHealthMonitor`
+
+**Status:** Not started · **Test:** `robot/subsystems/vision/VisionHealthMonitorTest`
+
+- [ ] Healthy, one camera down, both down
+- [ ] Expected start pose set: matching pose passes, far-off pose fails; cleared → not checked
+
+### `PathfindCommand`
+
+**Status:** Not started · **Seam:** inject the pathfinder (same as below)
+
+- [ ] Stale vision at start raises the Alert but still runs
+- [ ] Ends and restores `TeleopDrive` when interrupted
+
+### `GamePieceHuntCommand`
+
+**Status:** Not started · **Seam:** inject the pathfinder as `Function<Pose2d, Command>` instead
+of calling `AutoBuilder` directly
+
+- [ ] `FINDING → PATHFINDING → INTAKING → DONE` (single-target modes)
+- [ ] Sequential modes loop back to `FINDING`
+- [ ] No-piece timeout and intake timeout
+- [ ] Arrival heading faces the intake toward the piece
+
+### `RobotContainer` builders
+
+**Status:** Not started (or move to Phase 4)
+
+- [ ] `buildModule()` wires the right motor/encoder types from `SwerveConstants`
+
+---
+
+## Phase 3A — Sim objects (`src/main/java/frc/lib/sim/`)
+
+Phase 2 can show the elevator *asked* for 30 inches. It can't show it *gets* there, holds
+without sagging, or stops at the hard stop. These objects add real physics so tests can check
+that.
+
+Rules for all sim objects:
+
+- Deterministic: fixed `dt`, seeded noise, no real time
+- WPILib only, no vendor imports
+- Physics constants from `MotorModels`, so the sim and the `FF` factories agree
+- Each object gets its own test of its physics before any mechanism test uses it
+
+### `SimMotorIO` — implements `IMotorIO`
+
+**Status:** Not started · **Test:** `lib/sim/SimMotorIOTest`
+
+Stands in for any vendor motor. It runs its own control loop on the commanded setpoint (PID +
+kS / kV / kA + the `ffVolts` passed in), clamps to battery voltage, and feeds the voltage into
+an attached plant.
+
+- [ ] Duty cycle → voltage
+- [ ] Velocity and position closed loop with gains from `applyGains()`
+- [ ] Gear ratio from `MotorIOConfig` applied to position and velocity readback
+- [ ] Soft limits stop output past the limit and set the `isXSoftLimitHit()` flags
+- [ ] Current draw from the motor model (rises at stall)
+- [ ] Mechanical follower copies the leader's output (opposed if set)
+- [ ] `hasHardwareMotionProfile()` configurable, so both `MechanismUnit` paths get tested
+
+### Plants
+
+#### `SimFlywheel` (WPILib `FlywheelSim`)
+
+**Status:** Not started
+
+- [ ] Spin-up from 12 V matches free speed / time constant from the motor model
+- [ ] Load step (a shot) drops speed by the expected amount
+
+#### `SimElevator` (WPILib `ElevatorSim`)
+
+**Status:** Not started
+
+- [ ] Falls under gravity at 0 V; stops at the lower hard stop
+- [ ] Hard stops at both ends hold position and raise motor current
+
+#### `SimArm` (WPILib `SingleJointedArmSim`)
+
+**Status:** Not started
+
+- [ ] Swings down at 0 V; torque at horizontal matches `m·g·r`
+
+#### `SimTurret` (WPILib `DCMotorSim` + optional spring torque)
+
+**Status:** Not started
+
+- [ ] Free rotation at 0 V with no spring
+- [ ] Spring torque table returns the turret toward its spring zero
+
+#### `SimSwerveModule`, `SimGyroIO`
+
+**Status:** Not started
+
+- [ ] Steer and drive plants per module; `SimGyroIO` integrates chassis omega
+- [ ] Wheel slip off by default
+
+### Sensors
+
+#### `SimAbsoluteEncoderIO` — implements `IAbsoluteEncoderIO`
+
+**Status:** Not started
+
+- [ ] Reads a plant's angle with an offset, inversion, and optional seeded noise
+
+### `SimHarness` (test helper)
+
+**Status:** Not started
+
+- [ ] `step(n)`: runs `periodic()` on registered subsystems, advances each plant by `dt`, advances
+    sim time
+- [ ] `runUntil(condition, timeoutSecs)` returns elapsed time or fails at timeout
+
+---
+
+## Phase 3B — Closed-loop sim tests
+
+### FF validation (highest value)
+
+**Status:** Not started
+
+The first real check that the physics-based `FF` factories produce the right voltages.
+
+- [ ] `rotatingArm`: with kP = 0, the arm holds horizontal within tolerance
+- [ ] `multiStageElevator`: with kP = 0, the elevator holds mid-travel within tolerance
+- [ ] `springTurret`: holds position across the calibrated range
+- [ ] `gyroscopicTurret`: turret tracks while the flywheel spins
+
+### `MechanismUnit` in sim
+
+**Status:** Not started
+
+- [ ] Homing: drive into the sim hard stop, current rises, encoder zeroes (today's test uses
+    hand-set current values)
+- [ ] Travel limit latches at the hard stop and clears when reversed
+- [ ] Encoder-sync followers: extra friction on one side, correction keeps sides within deadband
+- [ ] Software motion profile reaches the setpoint without overshoot
+
+### `ElevatorMechanism` in sim
+
+**Status:** Not started
+
+- [ ] Reaches setpoint within N seconds, inside soft limits, settles without oscillating
+- [ ] Carries a game piece (extra mass) and still holds
+
+### `ShooterMechanism` in sim
+
+**Status:** Not started
+
+- [ ] Flywheel spin-up time to READY
+- [ ] Recovery after a shot; `isReady()` drops and comes back
+- [ ] Turret + hood + flywheel all reach READY together
+
+### `SwerveModule` in sim
+
+**Status:** Not started
+
+- [ ] Steers to a new angle the short way (never more than 90°)
+- [ ] Holds drive velocity under load
+
+### `SwerveDrive` in sim
+
+**Status:** Not started
+
+- [ ] Drive a 10 ft square; odometry closes within tolerance
+- [ ] Field-relative forward still drives away from the driver at 90° and 180° heading
+- [ ] `driveWithHeadingBound` / `drivePointAt` converge on the target heading
+
+### `ShooterAimController` in sim
+
+**Status:** Not started
+
+- [ ] On-the-move shot: robot drives past the target, turret stays inside its soft limits
+
+---
+
+## Phase 4 — Integration
+
+**Status:** Not started
+
+- [ ] `RobotContainer` builds in sim for each `DRIVER_CONTROLLER` setting
+- [ ] Scheduler runs 500 loops (10 s) in teleop with no exceptions or loop overruns
+- [ ] A test auto (from `TODOs.md`) runs to completion; final pose within tolerance of the path end
+- [ ] Sim objects hooked into `Robot.simulationPeriodic()`, so `./gradlew simulateJava` shows moving
+    mechanisms in AdvantageScope / Elastic
+
+---
+
+## Not planned
+
+| Class | Why |
+|---|---|
+| `ExampleCommand`, `ExampleSubsystem`, `Autos` | Template stubs; test when they hold real logic |
+| `Main`, `Constants` | No logic |
+| `NovaMotor` | Waits for the ThriftyLib 2026.3.2 migration on the 2027 branch |
+| `CTREMotor`, `REVMotor` | Optional, later: check their unit conversions with `TalonFXSimState` / `SparkSim` |
+| `AprilTagFieldCalTab` | Dashboard UI; covered indirectly by `AprilTagFieldCal` tests |
+
+---
+
+## Bugs found
+
+| ID | Class | Bug | Test | Fix |
+|---|---|---|---|---|
+| B1 | `SwerveDrive.getPoseAtTime()` | Heading interpolated as raw radians: between 179° and −179° it returns 0° instead of 180°. Game-piece back-projection puts pieces behind the robot when it faces near 180°. | — | — |
+
+---
+
+## Coverage
+
+Fill in after JaCoCo is added (Phase 0). Line % / branch %.
+
+| Date | Commit | `frc.lib` | `frc.robot` | Overall |
+|---|---|---|---|---|
+| | | | | |
+
+---
+
+## Session log
+
+| Date | Work done |
+|---|---|
+| 2026-12-05 | Revived branch (fast-forward to master `7447a62`), renamed to `unit-tests`. Baseline 106 tests passing. Wrote this plan. Found B1 while reading for edge cases. |

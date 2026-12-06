@@ -628,6 +628,15 @@ Each new season:
 
 ---
 
+## Unit Testing Effort
+
+Progress is tracked in `docs/TESTING_PLAN.md` (branch `unit-tests`): phases, per-class
+checklists, sim objects, bugs found, coverage, and a session log. Read it at the start of any
+testing session and update it in the same commit as the tests it describes. Run tests with
+`JAVA_HOME=~/wpilib/2026/jdk ./gradlew test` from a plain terminal.
+
+---
+
 ## Known TODOs / Open Items
 
 | Item | Location |
