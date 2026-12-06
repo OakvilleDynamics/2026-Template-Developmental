@@ -278,12 +278,14 @@ but only because the swerve tests run it. Nothing checks its values yet.
 
 #### `ShooterCalculator` (extend `ShooterCalculatorTest`)
 
-**Status:** In progress · **Bug:** [B4](#bugs-found), fixed · **Open:** [Q3](#open-questions)
+**Status:** In progress · **Bug:** [B4](#bugs-found), fixed · [Q3](#open-questions) resolved
 
 - [x] Rows out of distance order (the existing table is deliberately unsorted)
 - [x] One-row table, and one row per hood group, hold the nearest row and warn out-of-range (B4)
 - [x] Duplicate rows at the table edge: now rejected by `ShotProfile` (B4)
-- [ ] Hood-group choice prefers the group nearest real data ([Q3](#open-questions), design pending)
+- [x] Hood-group choice: group nearest measured data wins, extrapolation ×2, ties → interpolating
+    then lowest hood; out-of-range warning only when no group brackets (Q3, 5 tests). The
+    robot's table gives identical shots 1–30 ft under the old and new rules
 - [ ] Distance zero (target directly over the pivot)
 - [ ] Robot faster than the speed-warning threshold
 - [ ] Time-of-flight iteration converges, and more iterations don't change the answer
@@ -636,7 +638,7 @@ Behavior a test surfaced that needs a decision before changing.
 |---|---|---|---|
 | Q1 | `SwerveDrive.POSE_HISTORY_SIZE` | 4 entries at 50 Hz span **60 ms** (oldest to newest), not the "~80 ms" its comments and CLAUDE.md claim. CLAUDE.md quotes ML detection latency of 20–60 ms, so slow frames sit at the edge and fall back to the oldest pose without interpolating (about 8 cm of error per extra 20 ms at 4 m/s). Raise the capacity (e.g. 10 = 180 ms) and fix the comments? | **Resolved 2026-12-06:** raised to 10 entries (180 ms); comments, CLAUDE.md and ARCHITECTURE.md corrected. |
 | Q2 | `MotorIOConfig.withSoftLimits()` (and `MechanismConfig`) | Soft limits are never checked against each other. Reverse above forward is accepted; on a TalonFX that blocks motion in both directions. Reject it when both sides are set? | **Resolved 2026-12-07:** rejected in `MotorIOConfig` and `MechanismConfig` when reverse ≥ forward (`cc40ad8`). |
-| Q3 | `ShooterCalculator` hood-group choice | The group whose bracket midpoint is closest to the distance wins, even if that group has to *extrapolate* while another group *interpolates*. Example: hood 30° rows at 5 and 25 ft, hood 40° rows at 18 and 20 ft; at 21 ft the 40° group wins (midpoint 19, off by 2) over the 30° group (midpoint 15, off by 6), so it extrapolates and warns. Prefer any group that brackets the distance? | **Design proposed 2026-12-07, waiting on approval.** User's point: a tight pair extrapolated 1 ft can beat a 20 ft-wide interpolation. Also found: the midpoint metric is backward for interpolation (the midpoint is where interpolation is *least* accurate), so it prefers wide brackets. Proposal: score each group by distance to its nearest row, ×2 when it must extrapolate; lowest score wins; warn out-of-range only when no group brackets the distance. |
+| Q3 | `ShooterCalculator` hood-group choice | The group whose bracket midpoint is closest to the distance wins, even if that group has to *extrapolate* while another group *interpolates*. Example: hood 30° rows at 5 and 25 ft, hood 40° rows at 18 and 20 ft; at 21 ft the 40° group wins (midpoint 19, off by 2) over the 30° group (midpoint 15, off by 6), so it extrapolates and warns. Prefer any group that brackets the distance? | **Approved 2026-12-07.** User's point: a tight pair extrapolated 1 ft can beat a 20 ft-wide interpolation. Also found: the midpoint metric is backward for interpolation (the midpoint is where interpolation is *least* accurate), so it prefers wide brackets. Proposal: score each group by distance to its nearest row, ×2 when it must extrapolate; lowest score wins; warn out-of-range only when no group brackets the distance. **Resolved 2026-12-07:** implemented as proposed (tests `d67d181`, change `12f6559`). |
 | Q4 | B4 fix | (a) One-row fallback: when no group has two rows, use the nearest row's values and warn out-of-range. (b) Duplicates: reject rows with the same target, hood angle, and distance when building the `ShotProfile` (which RPM is right is ambiguous). Recommended: both. | **Resolved 2026-12-07:** both applied (B4). |
 
 ---
@@ -651,6 +653,7 @@ Line % / branch %, from `./gradlew coverageSummary`. Add a row when a phase fini
 | 2026-12-06 | `35ce09a` | 119 | 49% / 37% | 7% / 1% | 33% / 25% |
 | 2026-12-06 | `0325255` | 132 | 49% / 38% | 7% / 1% | 33% / 27% |
 | 2026-12-07 | `77b191e` | 199 (2 failing, B4) | 53% / 42% | 7% / 1% | 35% / 30% |
+| 2026-12-07 | `12f6559` | 211 | 53% / 43% | 7% / 1% | 36% / 31% |
 
 ---
 
@@ -665,3 +668,4 @@ Line % / branch %, from `./gradlew coverageSummary`. Add a row when a phase fini
 | 2026-12-06 | Q1: pose history raised from 4 to 10 entries (180 ms window); docs corrected; window test added. 133 tests passing. |
 | 2026-12-07 | Phase 1: `MotorIOConfig` (B3 found and fixed), `DriveInput`, `SwerveHardware`, `ShotProfile`; B4 tests committed failing. Raised Q2–Q4. 199 tests, 2 failing by design (B4). |
 | 2026-12-07 | B4 fixed (nearest-row fallback + duplicate rows rejected), robot shot table test, Q2 fixed (soft limit order in both config builders). Q3 design proposed. 206 tests passing. |
+| 2026-12-07 | Q3: hood group chosen by distance to measured data (extrapolation ×2); verified no change to the robot's current shots. 211 tests passing. |
