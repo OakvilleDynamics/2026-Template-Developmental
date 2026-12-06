@@ -54,6 +54,8 @@ class ShooterCalculatorTest {
     }
 
     // ── Degenerate tables (bug B4) ────────────────────────────────────────────
+    // Duplicate rows (same target, hood angle, distance) are rejected by ShotProfile itself;
+    // see ShotProfileTest.duplicateRowsAreRejected.
 
     @Test
     void singleRowTableNeverReturnsNaN() {
@@ -78,17 +80,6 @@ class ShooterCalculatorTest {
         assertFiniteAndFlaggedOutOfRange(out);
         assertEquals(3600, out.rpm, EPS);
         assertEquals(50.0, out.hoodAngle, EPS);
-    }
-
-    @Test
-    void duplicateDistanceAtTheTableEdgeNeverReturnsInfinity() {
-        // Extrapolating below 10 ft uses the two shortest rows; both at 10 ft divides by zero.
-        ShotProfile dup = new ShotProfile(new LookupEntry[] {
-            new LookupEntry("Hub", 3000, 60.0, 10, 0, 0.5),
-            new LookupEntry("Hub", 3100, 60.0, 10, 0, 0.5),
-            new LookupEntry("Hub", 4000, 60.0, 20, 0, 0.8),
-        }, 0.0, 0.0, 10.0);
-        assertFiniteAndFlaggedOutOfRange(shotFrom(dup, 5.0));
     }
 
     @Test

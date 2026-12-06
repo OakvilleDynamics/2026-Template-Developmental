@@ -11,7 +11,8 @@ package frc.lib.mechanisms.shooter;
  *
  * <p>Columns: targetType | rpm | hoodAngle | distance (ft) | xExitVel (ft/s) | ToF (s)
  * Rows need not be sorted. Multiple hood-angle groups per target type are
- * supported; the interpolator picks the group whose bracket best fits.
+ * supported; the interpolator picks the group whose bracket best fits. Two rows with the
+ * same target type, hood angle and distance are rejected.
  *
  * <h2>Pivot frame</h2>
  *
@@ -71,9 +72,30 @@ public final class ShotProfile {
                        double robotSpeedWarningFtS) {
         if (table == null || table.length == 0)
             throw new IllegalArgumentException("ShotProfile: table must not be empty");
+        rejectDuplicateRows(table);
         this.table                = table.clone();
         this.pivotOffsetXIn       = pivotOffsetXIn;
         this.pivotOffsetYIn       = pivotOffsetYIn;
         this.robotSpeedWarningFtS = robotSpeedWarningFtS;
+    }
+
+    /**
+     * Two rows with the same target, hood angle and distance are ambiguous (which RPM is
+     * right?) and make extrapolation divide by zero. The same distance under another hood
+     * angle or target is fine.
+     */
+    private static void rejectDuplicateRows(LookupEntry[] table) {
+        for (int i = 0; i < table.length; i++) {
+            for (int j = i + 1; j < table.length; j++) {
+                LookupEntry a = table[i], b = table[j];
+                if (a.targetType.equals(b.targetType)
+                        && Double.compare(a.hoodAngle, b.hoodAngle) == 0
+                        && Double.compare(a.distance, b.distance) == 0) {
+                    throw new IllegalArgumentException(String.format(
+                        "ShotProfile: rows %d and %d are both '%s' at hood %.2f°, %.2f ft",
+                        i, j, a.targetType, a.hoodAngle, a.distance));
+                }
+            }
+        }
     }
 }
