@@ -52,7 +52,7 @@ public class DriveOdometryState {
         /** Direction of velocity vector (radians, field-relative) */
         public final double linearVelocityHeading;
 
-        /** Linear acceleration magnitude (m/s²) */
+        /** Linear acceleration magnitude (m/s², always ≥ 0; the direction is {@link #linearAccelerationHeading}) */
         public final double linearAccelerationMagnitude;
 
         /** Direction of acceleration vector (radians, field-relative) */

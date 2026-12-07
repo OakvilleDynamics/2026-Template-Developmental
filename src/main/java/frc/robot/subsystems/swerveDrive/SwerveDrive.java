@@ -118,7 +118,7 @@ public class SwerveDrive extends SubsystemBase implements IAimDriveState {
     private volatile DriveOdometryState currentState = DriveOdometryState.zero();
 
     // Derivative tracking
-    private double prevLinVelMag = 0, prevLinVelX = 0, prevLinVelY = 0;
+    private double prevLinVelX = 0, prevLinVelY = 0;
     private double prevAngVel    = 0, prevImuAngVel = 0;
     private double prevCorX = 0, prevCorY = 0;
     private double prevCorVelX = 0, prevCorVelY = 0;
@@ -673,7 +673,8 @@ public class SwerveDrive extends SubsystemBase implements IAimDriveState {
         double encLinVelHdg  = Math.atan2(encVy, encVx);
         double encAccelVx    = (encVx - prevLinVelX) / dt;
         double encAccelVy    = (encVy - prevLinVelY) / dt;
-        double encLinAccel   = (encLinVelMag - prevLinVelMag) / dt;
+        // Magnitude of the acceleration vector (≥ 0); its heading carries the direction (B8).
+        double encLinAccel   = Math.hypot(encAccelVx, encAccelVy);
         double encLinAccelHdg = Math.atan2(encAccelVy, encAccelVx);
         double encAngVel     = enc.omegaRadiansPerSecond;
         double encAngAccel   = (encAngVel - prevAngVel) / dt;
@@ -722,7 +723,7 @@ public class SwerveDrive extends SubsystemBase implements IAimDriveState {
             new double[]{corX, corY}, new double[]{corVx, corVy}, new double[]{corAx, corAy}
         );
 
-        prevLinVelMag = encLinVelMag; prevLinVelX = encVx; prevLinVelY = encVy;
+        prevLinVelX = encVx; prevLinVelY = encVy;
         prevAngVel    = encAngVel;    prevImuAngVel = imuAngVelRad;
         prevCorX = corX; prevCorY = corY; prevCorVelX = corVx; prevCorVelY = corVy;
 
