@@ -604,7 +604,7 @@ Pure-math ballistics calculator. No subsystem imports, no hardware access.
 
 **Shot modes:**
 - `calculateStaticShot(targetType, tx, ty, rx, ry, headingDeg)` — assumes robot is stopped; iterates for time-of-flight.
-- `calculateOnTheMove(targetType, tx, ty, robotState...)` — adds robot velocity vector to ball velocity for moving shots.
+- `calculateOnTheMove(targetType, tx, ty, rx, ry, heading, vx, vy, omega)` — the ball keeps the shooter pivot's velocity at release (robot center velocity + ω × pivot offset), so it aims at the target shifted back by velocity × ToF, iterating ToF; turret angle is relative to the current heading. Acceleration is not an input: motion after release can't affect the ball.
 
 **`ShooterOutput` fields of note:**
 - `double[] headingBoundsDeg` — `[normalize(aimFieldDeg − softMax), normalize(aimFieldDeg − softMin)]`. The window of robot headings where the turret can reach the aim direction without leaving its soft limits.
