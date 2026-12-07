@@ -4,6 +4,7 @@ import edu.wpi.first.wpilibj2.command.SubsystemBase;
 
 import frc.lib.swerve.DriveOdometryState;
 import frc.lib.mechanisms.shooter.ShooterCalculator.ShooterOutput;
+import frc.lib.util.Dashboard;
 import frc.lib.util.Units;
 
 /**
@@ -213,6 +214,9 @@ public class ShooterAimController extends SubsystemBase {
 
     private ShooterAimOutput lastResult = ShooterAimOutput.idle();
 
+    /** Dashboard key prefix for the shot solution (see logResult). */
+    private static final String DASH_PREFIX = "ShooterAim/";
+
     // =========================================================================
     // Constructor
     // =========================================================================
@@ -321,6 +325,7 @@ public class ShooterAimController extends SubsystemBase {
         if (activeMode == AimMode.IDLE || targetType.isEmpty()) {
             driveCmd.clearAimMode();
             lastResult = ShooterAimOutput.idle();
+            Dashboard.log(DASH_PREFIX + "Mode", AimMode.IDLE.name());
             return;
         }
 
@@ -387,6 +392,25 @@ public class ShooterAimController extends SubsystemBase {
                 !headingInBounds,
                 shooter.isReady(),
                 activeMode);
+
+        logResult(result, headingInBounds);
+    }
+
+    /** Publishes the latest shot solution through Dashboard (never the console: this runs every loop). */
+    private void logResult(ShooterOutput result, boolean headingInBounds) {
+        Dashboard.log(DASH_PREFIX + "Mode",            activeMode.name());
+        Dashboard.log(DASH_PREFIX + "Target",          targetType);
+        Dashboard.log(DASH_PREFIX + "Distance_ft",     result.distanceFt);
+        Dashboard.log(DASH_PREFIX + "TimeOfFlight_s",  result.timeOfFlightSecs);
+        Dashboard.log(DASH_PREFIX + "ToFConverged",
+                !result.warnings.contains(ShooterCalculator.ShooterWarning.FLIGHT_TIME_DID_NOT_CONVERGE));
+        Dashboard.log(DASH_PREFIX + "RPM",             result.rpm);
+        Dashboard.log(DASH_PREFIX + "Hood_deg",        result.hoodAngle);
+        Dashboard.log(DASH_PREFIX + "AimField_deg",    result.shooterHeadingFieldDeg);
+        Dashboard.log(DASH_PREFIX + "TurretCmd_deg",   result.turretAngleRobotDeg);
+        Dashboard.log(DASH_PREFIX + "HeadingInBounds", headingInBounds);
+        Dashboard.log(DASH_PREFIX + "Warnings",
+                result.warnings.isEmpty() ? "none" : result.warnings.toString());
     }
 
     // =========================================================================

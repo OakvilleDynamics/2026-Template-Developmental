@@ -270,6 +270,23 @@ class ShooterCalculatorTest {
         assertTrue(shotFrom(20.0).toString().contains("DISTANCE_OUT_OF_TABLE_RANGE"));
     }
 
+    @Test
+    void calculatorWritesNothingToTheConsole() {
+        // It runs every 20 ms while aiming; console output on the roboRIO is slow enough to
+        // cause loop overruns (Q5). Values are logged through Dashboard by ShooterAimController.
+        java.io.PrintStream original = System.out;
+        java.io.ByteArrayOutputStream captured = new java.io.ByteArrayOutputStream();
+        System.setOut(new java.io.PrintStream(captured));
+        try {
+            calc().calculateStaticShot("Hub", 0, 0, 12, 0, 180);
+            calc().calculateStaticShot("Hub", 0, 0, 40, 0, 180);      // out of range, warns
+            otmCalc(50, 5).calculateOnTheMove("Hub", 0, 0, 15, 0, 180, 3, 4, 30);
+        } finally {
+            System.setOut(original);
+        }
+        assertEquals("", captured.toString());
+    }
+
     // ── Constructors ──────────────────────────────────────────────────────────
 
     private static MechanismConfig turret(double softMinDeg, double softMaxDeg) {

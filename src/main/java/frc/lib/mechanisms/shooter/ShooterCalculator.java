@@ -10,8 +10,9 @@ import frc.lib.mechanisms.shooter.ShotProfile.LookupEntry;
 import frc.lib.control.MechanismConfig;
 
 /**
- * Pure-math shooting calculator — no hardware, no WPILib dependencies.
- * Testable in isolation from a standard Java main().
+ * Pure-math shooting calculator — no hardware, no WPILib dependencies, no console output.
+ * Testable in isolation from a standard Java main(). Everything worth seeing is in the
+ * returned ShooterOutput; ShooterAimController logs it through Dashboard.
  *
  * <p>Two entry points:
  *
@@ -354,11 +355,6 @@ public class ShooterCalculator {
         double distanceFt            = Math.sqrt(dx * dx + dy * dy);
         double headingFieldDeg       = Math.toDegrees(Math.atan2(dy, dx));
         double headingRobotDeg       = normalizeAngleDeg(headingFieldDeg - robotHeadingDeg);
-
-        System.out.printf("[StaticShot] Pivot field pos      : (%.3f, %.3f)%n", pivotFieldX, pivotFieldY);
-        System.out.printf("[StaticShot] Distance to target   : %.3f ft%n",      distanceFt);
-        System.out.printf("[StaticShot] Heading (field)      : %.2f°%n",         headingFieldDeg);
-        System.out.printf("[StaticShot] Heading (robot)      : %.2f°%n",         headingRobotDeg);
 
         // --- 3. Lookup and interpolate ---
         InterpolationResult result = interpolate(targetType, distanceFt, warnings);
