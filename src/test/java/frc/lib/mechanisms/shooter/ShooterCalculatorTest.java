@@ -255,6 +255,15 @@ class ShooterCalculatorTest {
     }
 
     @Test
+    void staticShotReportsDistanceAndFlightTime() {
+        ShooterCalculator c = otmCalc(50, 5);
+        assertEquals(5.0, c.calculateStaticShot("Hub", 0, 0, 3, 4, 0).distanceFt, EPS);   // 3-4-5
+        ShooterOutput mid = c.calculateStaticShot("Hub", 0, 0, 15, 0, 180);
+        assertEquals(15.0, mid.distanceFt, EPS);
+        assertEquals(0.75, mid.timeOfFlightSecs, EPS);                     // 0.05 s/ft
+    }
+
+    @Test
     void outputToStringNamesModeAndWarnings() {
         String clean = shotFrom(12.0).toString();
         assertTrue(clean.contains("STATIC_SHOT") && clean.contains("none"), clean);
@@ -338,6 +347,8 @@ class ShooterCalculatorTest {
         assertEquals(stat.hoodAngle, still.hoodAngle, EPS);
         assertAngleDegEquals(stat.turretAngleRobotDeg, still.turretAngleRobotDeg, EPS);
         assertAngleDegEquals(stat.shooterHeadingFieldDeg, still.shooterHeadingFieldDeg, EPS);
+        assertEquals(stat.distanceFt, still.distanceFt, EPS);
+        assertEquals(stat.timeOfFlightSecs, still.timeOfFlightSecs, EPS);
         assertFalse(still.warnings.contains(ShooterWarning.FLIGHT_TIME_DID_NOT_CONVERGE));
     }
 

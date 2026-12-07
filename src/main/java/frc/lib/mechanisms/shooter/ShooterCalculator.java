@@ -177,6 +177,15 @@ public class ShooterCalculator {
         /** Flywheel speed (RPM). Feed to ShooterMechanism.setFlywheelRpm(). */
         public final double rpm;
 
+        /**
+         * Distance the shot was looked up at (feet): pivot to target for a static shot,
+         * pivot to the motion-compensated aim point on the move.
+         */
+        public final double distanceFt;
+
+        /** Ball time of flight used (seconds), from the table's ToF column. */
+        public final double timeOfFlightSecs;
+
         /** Which calculation path produced this output. */
         public final ShotMode shotMode;
 
@@ -233,6 +242,8 @@ public class ShooterCalculator {
         public ShooterOutput(
                 double hoodAngle,
                 double rpm,
+                double distanceFt,
+                double timeOfFlightSecs,
                 ShotMode shotMode,
                 double shooterHeadingFieldDeg,
                 double shooterHeadingRobotDeg,
@@ -243,6 +254,8 @@ public class ShooterCalculator {
 
             this.hoodAngle              = hoodAngle;
             this.rpm                    = rpm;
+            this.distanceFt             = distanceFt;
+            this.timeOfFlightSecs       = timeOfFlightSecs;
             this.shotMode               = shotMode;
             this.shooterHeadingFieldDeg = shooterHeadingFieldDeg;
             this.shooterHeadingRobotDeg = shooterHeadingRobotDeg;
@@ -365,6 +378,7 @@ public class ShooterCalculator {
 
         return new ShooterOutput(
                 result.hoodAngle, result.rpm,
+                distanceFt, result.timeOfFlight,
                 ShotMode.STATIC_SHOT,
                 headingFieldDeg, headingRobotDeg,
                 turretAngleRobotDeg, turretAngleFieldDeg,
@@ -545,6 +559,7 @@ public class ShooterCalculator {
 
         return new ShooterOutput(
                 result.hoodAngle, result.rpm,
+                compensatedDistFt, estimatedToF,
                 ShotMode.ON_THE_MOVE,
                 aimHeadingFieldDeg, aimHeadingRobotDeg,
                 cmdTurretRobotDeg, cmdTurretFieldDeg,
@@ -817,7 +832,7 @@ public class ShooterCalculator {
      * Used when a fatal input error prevents calculation.
      */
     private static ShooterOutput emptyOutput(ShotMode mode, Set<ShooterWarning> warnings) {
-        return new ShooterOutput(0, 0, mode, 0, 0, 0, 0,
+        return new ShooterOutput(0, 0, 0, 0, mode, 0, 0, 0, 0,
                 new double[]{0, 0}, warnings);
     }
 
