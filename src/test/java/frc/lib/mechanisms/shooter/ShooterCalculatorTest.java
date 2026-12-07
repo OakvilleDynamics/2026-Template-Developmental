@@ -331,17 +331,14 @@ class ShooterCalculatorTest {
     }
 
     /** Robot at (15, 0) ft facing the target (heading 180°), with the given motion. */
-    private static ShooterOutput otm(ShooterCalculator c,
-                                     double vx, double vy, double ax, double ay,
-                                     double omegaDegS, double alphaDegS2) {
-        return c.calculateOnTheMove("Hub", 0, 0, 15, 0, 180,
-            vx, vy, ax, ay, omegaDegS, alphaDegS2, 0, 0, 0, 0, 0);
+    private static ShooterOutput otm(ShooterCalculator c, double vx, double vy, double omegaDegS) {
+        return c.calculateOnTheMove("Hub", 0, 0, 15, 0, 180, vx, vy, omegaDegS);
     }
 
     @Test
     void stationaryOnTheMoveMatchesTheStaticShot() {
         ShooterCalculator c = otmCalc(50, 5);
-        ShooterOutput still  = otm(c, 0, 0, 0, 0, 0, 0);
+        ShooterOutput still  = otm(c, 0, 0, 0);
         ShooterOutput stat   = c.calculateStaticShot("Hub", 0, 0, 15, 0, 180);
         assertEquals(stat.rpm, still.rpm, EPS);
         assertEquals(stat.hoodAngle, still.hoodAngle, EPS);
@@ -354,8 +351,7 @@ class ShooterCalculatorTest {
 
     @Test
     void unknownTargetOnTheMoveReturnsEmptyOutputWithWarning() {
-        ShooterOutput out = otmCalc(50, 5).calculateOnTheMove("Nope", 0, 0, 15, 0, 180,
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+        ShooterOutput out = otmCalc(50, 5).calculateOnTheMove("Nope", 0, 0, 15, 0, 180, 0, 0, 0);
         assertTrue(out.warnings.contains(ShooterWarning.UNKNOWN_TARGET_TYPE));
         assertEquals(0.0, out.rpm, EPS);
     }
@@ -363,9 +359,9 @@ class ShooterCalculatorTest {
     @Test
     void speedAboveTheWarningThresholdWarns() {
         ShooterCalculator c = otmCalc(50, 5);
-        assertFalse(otm(c, 0, 10.0, 0, 0, 0, 0).warnings.contains(ShooterWarning.ROBOT_SPEED_TOO_HIGH),
+        assertFalse(otm(c, 0, 10.0, 0).warnings.contains(ShooterWarning.ROBOT_SPEED_TOO_HIGH),
             "exactly at the threshold is allowed");
-        assertTrue(otm(c, 6.0, 8.1, 0, 0, 0, 0).warnings.contains(ShooterWarning.ROBOT_SPEED_TOO_HIGH),
+        assertTrue(otm(c, 6.0, 8.1, 0).warnings.contains(ShooterWarning.ROBOT_SPEED_TOO_HIGH),
             "speed is the magnitude of (vx, vy): |(6, 8.1)| > 10");
     }
 
@@ -374,7 +370,7 @@ class ShooterCalculatorTest {
         // Driving +Y at 4 ft/s, the ball inherits that velocity, so aim at the target shifted
         // by −v·ToF. With ToF = 0.05·D the exact solution is D² = 225 / 0.96, D = 15.309 ft.
         // A tight convergence tolerance (1 ms) and enough iterations reach it.
-        ShooterOutput out = otm(otmCalc(1000, 50), 0, 4.0, 0, 0, 0, 0);
+        ShooterOutput out = otm(otmCalc(1000, 50), 0, 4.0, 0);
         double d   = Math.sqrt(225.0 / 0.96);
         double tof = 0.05 * d;
         assertEquals(3000 + 100 * (d - 10), out.rpm, 0.5);
@@ -385,10 +381,10 @@ class ShooterCalculatorTest {
     @Test
     void flightTimeThatDoesNotSettleIsFlagged() {
         // One iteration with a 1 ms tolerance: the first refinement moves ToF by ~15 ms.
-        assertTrue(otm(otmCalc(1000, 1), 0, 4.0, 0, 0, 0, 0)
+        assertTrue(otm(otmCalc(1000, 1), 0, 4.0, 0)
             .warnings.contains(ShooterWarning.FLIGHT_TIME_DID_NOT_CONVERGE));
         // At 50 Hz (20 ms tolerance) the same shot settles.
-        assertFalse(otm(otmCalc(50, 5), 0, 4.0, 0, 0, 0, 0)
+        assertFalse(otm(otmCalc(50, 5), 0, 4.0, 0)
             .warnings.contains(ShooterWarning.FLIGHT_TIME_DID_NOT_CONVERGE));
     }
 
@@ -402,20 +398,50 @@ class ShooterCalculatorTest {
         // should aim exactly as for a static shot. Fails today: it aims relative to the
         // heading the robot will have after the flight (≈ 67° off at 90°/s).
         ShooterCalculator c = otmCalc(50, 5);
-        ShooterOutput spinning = otm(c, 0, 0, 0, 0, 90.0, 0);
+        ShooterOutput spinning = otm(c, 0, 0, 90.0);
         ShooterOutput stat     = c.calculateStaticShot("Hub", 0, 0, 15, 0, 180);
         assertAngleDegEquals(stat.turretAngleRobotDeg, spinning.turretAngleRobotDeg, 0.01);
         assertEquals(stat.rpm, spinning.rpm, 0.01);
     }
 
     @Test
-    void accelerationFromRestDoesNotChangeTheAim() {
-        // At rest when the ball leaves, so the ball has no sideways velocity, however hard the
-        // robot accelerates afterwards. Fails today: acceleration is projected over the flight.
-        ShooterCalculator c = otmCalc(50, 5);
-        ShooterOutput accel = otm(c, 0, 0, 0, 10.0, 0, 0);
-        ShooterOutput stat  = c.calculateStaticShot("Hub", 0, 0, 15, 0, 180);
-        assertAngleDegEquals(stat.shooterHeadingFieldDeg, accel.shooterHeadingFieldDeg, 0.01);
-        assertEquals(stat.rpm, accel.rpm, 0.01);
+    void spinningGivesAnOffCenterPivotItsTangentialVelocity() {
+        // Pivot 12 in off the robot center, robot spinning 90°/s CCW, center not moving. The
+        // ball leaves with the pivot's velocity ω × r, so the aim leads the target like a
+        // sideways drive would. The pivot's field position comes from a static shot (distance
+        // and heading), so this doesn't assume a pivot offset convention.
+        ShotProfile offset = new ShotProfile(OTM_PROFILE.table, 12.0, 0.0, 10.0);
+        ShooterCalculator c = new ShooterCalculator(offset, 1e6, 200, -180, 180, -180, 180);
+
+        ShooterOutput stat = c.calculateStaticShot("Hub", 0, 0, 15, 0, 180);
+        double hdg    = Math.toRadians(stat.shooterHeadingFieldDeg);
+        double pivotX = -stat.distanceFt * Math.cos(hdg);      // target at the origin
+        double pivotY = -stat.distanceFt * Math.sin(hdg);
+
+        double omega = Math.toRadians(90.0);
+        double vx = -omega * (pivotY - 0.0);                    // ω × (pivot − center)
+        double vy =  omega * (pivotX - 15.0);
+
+        // Solve T = 0.05 s/ft · |target − v·T − pivot| directly
+        double t = 0.0;
+        for (int i = 0; i < 200; i++) {
+            t = 0.05 * Math.hypot(-vx * t - pivotX, -vy * t - pivotY);
+        }
+        double aimX = -vx * t, aimY = -vy * t;
+        double d    = Math.hypot(aimX - pivotX, aimY - pivotY);
+        double expectedHeading = Math.toDegrees(Math.atan2(aimY - pivotY, aimX - pivotX));
+
+        ShooterOutput out = c.calculateOnTheMove("Hub", 0, 0, 15, 0, 180, 0, 0, 90.0);
+        assertAngleDegEquals(expectedHeading, out.shooterHeadingFieldDeg, 1e-3);
+        assertAngleDegEquals(expectedHeading - 180.0, out.turretAngleRobotDeg, 1e-3);
+        assertEquals(d, out.distanceFt, 1e-4);
+        assertEquals(3000 + 100 * (d - 10), out.rpm, 0.01);
+
+        // Guard: the case must actually move the aim, or the test proves nothing
+        assertTrue(Math.abs(expectedHeading - stat.shooterHeadingFieldDeg) > 1.0,
+            "expected a lead of more than 1°, got " + (expectedHeading - stat.shooterHeadingFieldDeg));
     }
+
+    // Acceleration is no longer an input: the ball keeps only its release velocity, so later
+    // acceleration can't affect the shot (B5).
 }
