@@ -176,6 +176,8 @@ No hardware, no doubles. Cover the normal case first, then the edges.
 
 **Status:** Not started · **Test:** `lib/util/RobotLoggerTest`
 
+- [x] Seam: `init(DataLog)` creates the entries on a supplied log, so tests that run
+    `SwerveDrive.periodic()` use an in-memory `DataLogWriter` (`ea1e81d`)
 - [ ] `init()` is safe to call twice
 - [ ] Cases to be listed after reading the class
 
@@ -243,6 +245,9 @@ The encoder is ratiometric to the **5 V** rail (not 3.3 V as first planned).
 **Status:** Not started · **Test:** `lib/swerve/DriveOdometryStateTest` · Coverage shows 100%,
 but only because the swerve tests run it. Nothing checks its values yet.
 
+- [x] Velocity and acceleration headings are field-relative, encoder and IMU, at yaw 0 and 90°
+    (B6; `robot/subsystems/swerveDrive/SwerveDriveOdometryStateTest`, 5 tests)
+- [ ] Acceleration magnitude is ≥ 0 and agrees with its heading when braking (B8)
 - [ ] Blend alpha 0 → pure encoder, alpha 1 → pure IMU, alpha 0.5 → midpoint
 - [ ] CoR velocity and acceleration from known inputs
 
@@ -279,7 +284,7 @@ but only because the swerve tests run it. Nothing checks its values yet.
 #### `ShooterCalculator` (extend `ShooterCalculatorTest`)
 
 **Status:** Done · 31 tests · Coverage 100% / 84% · **Bugs:** [B4](#bugs-found), [B5](#bugs-found)
-fixed; [B7](#bugs-found) open (pivot offset frame) · [Q3](#open-questions), [Q5](#open-questions) resolved
+fixed; [B7](#bugs-found) fixed (pivot offset frame, pinned by a test) · [Q3](#open-questions), [Q5](#open-questions) resolved
 
 Static shot and table lookup:
 
@@ -411,7 +416,7 @@ New fakes needed: `FakeAimDriveState`, `FakeAimDriveModes`, `FakeDriverInputs`.
 - [ ] On-the-move sets heading bound every loop
 - [ ] `clearAimMode()` always returns the drive to normal
 - [ ] Logs the shot solution under `ShooterAim/` each loop, and `Mode = IDLE` when not aiming (Q5)
-- [ ] Passes field-frame velocity to `calculateOnTheMove` (blocked on [B6](#bugs-found))
+- [ ] Passes field-frame velocity to `calculateOnTheMove` (source fixed in [B6](#bugs-found))
 
 ### `TeleopDrive`
 
@@ -648,8 +653,9 @@ The first real check that the physics-based `FF` factories produce the right vol
 | B1 | `SwerveDrive.getPoseAtTime()` (now `PoseHistory`) | Heading interpolated as raw radians: 179° → −179° gave 0° at the midpoint instead of 180°; −170° → 170° gave −85° at 25% instead of −175°. Game-piece back-projection put pieces behind the robot when it faced near 180°. | `7fa2e25` | `0325255` |
 | B3 | `MotorIOConfig.withGearRatio()` | Checked `ratio <= 0`, which is false for NaN, so NaN and infinity were accepted; NaN turns every position and setpoint into NaN. The only gear ratio check (`MechanismConfig` passes values through). | `f12f01c` | `a7732eb` |
 | B5 | `ShooterCalculator` | (1) On the move, the turret angle is taken relative to the heading the robot will have *after the flight*, not at release: −67.5° off when spinning at 90°/s with 0.75 s ToF. (2) Linear and angular acceleration are projected over the flight, but the ball keeps only its release velocity: ~10.6° off from rest at 10 ft/s². (3) A turret config without soft limits gives NaN heading bounds, which feed the drive heading controller. | `2017ff2`, `7ad81a3` | `6d02a7c` (heading bounds), `af9cf9b` (release-time model; signature 17 → 9 parameters) |
-| B6 | `SwerveDrive.computeOdometryState()` | `DriveOdometryState` documents velocity heading as field-relative, but it is computed from `kinematics.toChassisSpeeds()`, which is robot-relative (likewise the Pigeon accelerations). `ShooterAimController` passes it to `calculateOnTheMove` as field velocity, so on-the-move aim is wrong whenever the robot isn't facing 0°. Found by reading; test with the `SwerveDrive` work. | — | — |
-| B7 | `ShooterCalculator.pivotToFieldFrame()` | `ShotProfile` and `ShooterConstants` document the pivot offset as +X = right, +Y = forward; the code treats it as +X = forward, +Y = left (WPILib). The robot's values follow the docs, so the pivot is placed 90° off (offsets are still TODO placeholders). Needs a decision: change the code or the docs + constants. | — | — |
+| B6 | `SwerveDrive.computeOdometryState()` | `DriveOdometryState` documents velocity and acceleration headings as field-relative, and `ShooterAimController`, `FF.pivotingElevator` and `ElevatorMechanism` read them that way, but they were computed in the robot frame (`toChassisSpeeds()`, Pigeon accelerations). On-the-move aim and the elevator inertia terms were wrong whenever the robot wasn't facing 0°. | `ae9cc88` (seam `ea1e81d`) | `122e46b` |
+| B7 | `ShotProfile` / `ShooterConstants` pivot offset | Docs said +X = right, +Y = forward; the code uses the WPILib robot frame (+X = forward, +Y = left), and the constants followed the docs, placing the pivot 90° off. Decision: keep the code, change docs and constants (same physical point). | `ef650bf` (convention test) | `ef650bf` |
+| B8 | `SwerveDrive.computeOdometryState()` | Encoder `linearAccelerationMagnitude` is the signed change in *speed* (negative when braking), but `linearAccelerationHeading` is the direction of the acceleration *vector*. Braking while driving forward gives a backward heading and a negative magnitude, so consumers (`mag × cos(heading − robotHeading)` in both elevator feed-forwards) read forward acceleration. The IMU bucket uses `hypot` (always ≥ 0), so the blend mixes the two conventions. Proposed fix: magnitude = `hypot(ax, ay)`. Found by reading. | — | Waiting on decision |
 | B4 | `ShooterCalculator` table lookup | A one-row table returns NaN rpm / hood / ToF for any other distance (groups with < 2 rows are skipped), and two rows at the same distance at the table edge give ±Infinity rpm when extrapolating (divide by zero). No warning either way. Likely early in a season. | `77b191e`, `be862d6` | `cdcb74c` (nearest-row fallback), `0284147` (`ShotProfile` rejects duplicate rows) |
 | B2 | `ThriftyAnalogEncoder.getAbsoluteAngleRad()` | Returned 2π instead of 0 when the reading equals the offset (`MathUtil.inputModulus(x, 0, 1)` maps a whole turn to 1). Breaks the [0, 2π) contract; likely right after measuring offsets. Low severity: 2π and 0 point the same way. | `e85aa78` | `35ce09a` |
 
@@ -680,6 +686,7 @@ Line % / branch %, from `./gradlew coverageSummary`. Add a row when a phase fini
 | 2026-12-07 | `12f6559` | 211 | 53% / 43% | 7% / 1% | 36% / 31% |
 | 2026-12-07 | `2017ff2` | 223 (3 failing, B5) | 57% / 45% | 7% / 1% | 38% / 32% |
 | 2026-12-07 | `b038bad` | 226 | 56% / 45% | 7% / 1% | 38% / 32% |
+| 2026-12-07 | `ef650bf` | 232 | 59% / 46% | 14% / 4% | 42% / 33% |
 
 ---
 
@@ -697,3 +704,4 @@ Line % / branch %, from `./gradlew coverageSummary`. Add a row when a phase fini
 | 2026-12-07 | Q3: hood group chosen by distance to measured data (extrapolation ×2); verified no change to the robot's current shots. 211 tests passing. |
 | 2026-12-07 | `ShooterCalculator` finished to 100% line coverage: on-the-move path, constructors, edges. Found B5 (release-time physics, NaN heading bounds) and Q5 (console prints every loop). 223 tests, 3 failing by design (B5). |
 | 2026-12-07 | B5 fixed (release-time on-the-move model, full-circle turret bounds), `ShooterOutput` distance + ToF, Q5 fixed (Dashboard logging). `ShooterCalculator` done. Found B6 (odometry velocity frame) and B7 (pivot offset frame). 226 tests passing. |
+| 2026-12-07 | B6 fixed (odometry velocity/acceleration now field-relative; `RobotLogger.init(DataLog)` seam so `SwerveDrive.periodic()` runs in tests). B7 fixed (pivot offset documented in the WPILib frame, constants converted, convention test). Found B8 (acceleration magnitude sign). 232 tests passing. |
