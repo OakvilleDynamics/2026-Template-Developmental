@@ -17,7 +17,8 @@ package frc.lib.mechanisms.shooter;
  *
  * <h2>Pivot frame</h2>
  *
- * <p>Robot-local inches: +X = right of robot center, +Y = forward of robot center.
+ * <p>Robot-local inches in the WPILib robot frame: +X = forward of robot center,
+ * +Y = left of robot center (the same frame as the drivetrain and camera transforms).
  * All table distances are measured from this point.
  */
 public final class ShotProfile {
@@ -61,9 +62,9 @@ public final class ShotProfile {
 
     /** Shot profile rows. */
     public final LookupEntry[] table;
-    /** Shooter pivot X offset from robot center (inches, right positive). */
+    /** Shooter pivot X offset from robot center (inches, forward positive). */
     public final double pivotOffsetXIn;
-    /** Shooter pivot Y offset from robot center (inches, forward positive). */
+    /** Shooter pivot Y offset from robot center (inches, left positive). */
     public final double pivotOffsetYIn;
     /** Robot speed (ft/s) above which ROBOT_SPEED_TOO_HIGH is flagged. */
     public final double robotSpeedWarningFtS;

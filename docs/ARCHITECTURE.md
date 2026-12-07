@@ -641,7 +641,7 @@ The optional `withReadyGate(BooleanSupplier gate)` builder method ANDs an extern
 
 Keeps the lookup table and geometry in a single visible place for in-season tuning:
 - `LookupEntry[]` LOOKUP_TABLE — all shot profiles (distance → RPM, hood angle, etc.)
-- `PIVOT_OFFSET_X/Y_IN` — shooter pivot position in robot frame (inches)
+- `PIVOT_OFFSET_X/Y_IN` — shooter pivot position in the WPILib robot frame (inches; +X forward, +Y left)
 - `ROBOT_SPEED_WARNING_THRESHOLD_FT_S` — OTM speed-too-high warning threshold
 
 Turret soft/hard limits are **not** in `ShooterConstants` — they live in `MechanismConfig` (passed to `ShooterMechanism`) to avoid duplication. `ShooterCalculator` reads them from `MechanismConfig` via the convenience constructor.

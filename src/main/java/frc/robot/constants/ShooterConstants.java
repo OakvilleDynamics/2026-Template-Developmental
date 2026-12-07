@@ -54,18 +54,19 @@ public final class ShooterConstants {
     // Shooter Pivot Geometry
     //
     // Position of the shooter pivot (and turret center of rotation) in the
-    // robot-local frame, in INCHES.
-    //   +X = right of robot center
-    //   +Y = forward of robot center
+    // robot-local frame, in INCHES. WPILib robot frame, same as the drivetrain,
+    // the center of rotation and the camera transforms:
+    //   +X = forward of robot center
+    //   +Y = left of robot center
     //
     // All LOOKUP_TABLE distances are measured from this point.
     // This point is fixed in the robot frame; turret rotation only changes aim
     // direction — it does not translate the pivot.
     // =========================================================================
-    /** Shooter pivot X offset from robot center (inches, right positive). */
-    public static final double PIVOT_OFFSET_X_IN =  6.0;   // TODO: measure actual position
+    /** Shooter pivot X offset from robot center (inches, forward positive). */
+    public static final double PIVOT_OFFSET_X_IN = -6.0;   // TODO: measure actual position
 
-    /** Shooter pivot Y offset from robot center (inches, forward positive). */
+    /** Shooter pivot Y offset from robot center (inches, left positive). */
     public static final double PIVOT_OFFSET_Y_IN = -6.0;   // TODO: measure actual position
 
     // =========================================================================

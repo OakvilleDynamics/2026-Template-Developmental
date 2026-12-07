@@ -334,6 +334,20 @@ class ShooterCalculatorTest {
         }
     }
 
+    @Test
+    void pivotOffsetUsesTheWpilibRobotFrame() {
+        // +X = forward, +Y = left (B7). Robot at the origin facing field +Y; target 10 ft
+        // ahead of it. 12 in forward puts the pivot 1 ft closer; 12 in left puts it at
+        // field (-1, 0).
+        ShooterCalculator forward = new ShooterCalculator(
+            new ShotProfile(OTM_PROFILE.table, 12.0, 0.0, 10.0), 50, 5, -180, 180, -180, 180);
+        assertEquals(9.0, forward.calculateStaticShot("Hub", 0, 10, 0, 0, 90).distanceFt, EPS);
+
+        ShooterCalculator left = new ShooterCalculator(
+            new ShotProfile(OTM_PROFILE.table, 0.0, 12.0, 10.0), 50, 5, -180, 180, -180, 180);
+        assertEquals(Math.sqrt(101.0), left.calculateStaticShot("Hub", 0, 10, 0, 0, 90).distanceFt, EPS);
+    }
+
     // ── On the move ───────────────────────────────────────────────────────────
     // Table with real flight times: ToF = 0.05 s/ft, rpm = 3000 + 100 rpm/ft past 10 ft.
     // Pivot at robot center. Target at the field origin; robot on the +X axis facing it.
