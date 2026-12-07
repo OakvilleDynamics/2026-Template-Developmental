@@ -696,12 +696,24 @@ public class ShooterCalculator {
     //   turretAngle_robot = aimFieldDeg - robotHeadingDeg
     //   Solving for robotHeadingDeg within [softMin, softMax]:
     //     robotHeadingDeg ∈ [aimFieldDeg - softMax, aimFieldDeg - softMin]
+    //
+    // A turret that can face every direction (a soft limit disabled with NaN, or a soft range
+    // of 360° or more) allows every robot heading: [-180°, 180°].
     // =========================================================================
     private double[] computeHeadingBounds(double aimHeadingFieldDeg) {
+        if (turretCanFaceEveryDirection()) {
+            return new double[] { -180.0, 180.0 };
+        }
         return new double[] {
             normalizeAngleDeg(aimHeadingFieldDeg - turretSoftLimitMaxDeg),
             normalizeAngleDeg(aimHeadingFieldDeg - turretSoftLimitMinDeg)
         };
+    }
+
+    /** True when the turret's soft limits don't restrict its direction at all. */
+    private boolean turretCanFaceEveryDirection() {
+        return Double.isNaN(turretSoftLimitMinDeg) || Double.isNaN(turretSoftLimitMaxDeg)
+            || turretSoftLimitMaxDeg - turretSoftLimitMinDeg >= 360.0;
     }
 
     // =========================================================================

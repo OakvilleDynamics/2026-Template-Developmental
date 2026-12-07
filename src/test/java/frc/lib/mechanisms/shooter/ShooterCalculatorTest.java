@@ -291,6 +291,10 @@ class ShooterCalculatorTest {
         ShooterOutput out = c.calculateStaticShot("Hub", 0, 0, 12, 0, 90);
         assertTrue(Double.isFinite(out.headingBoundsDeg[0]) && Double.isFinite(out.headingBoundsDeg[1]),
             "heading bounds must be finite, were " + out.headingBoundsDeg[0] + ", " + out.headingBoundsDeg[1]);
+        for (double hdg = -179; hdg <= 180; hdg += 1) {
+            assertTrue(out.isHeadingInBounds(hdg), "heading " + hdg + "° should be allowed");
+        }
+        assertFalse(out.warnings.contains(ShooterWarning.TURRET_ANGLE_EXCEEDS_LIMITS));
     }
 
     @Test
