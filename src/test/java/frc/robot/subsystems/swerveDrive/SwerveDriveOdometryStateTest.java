@@ -1,6 +1,7 @@
 package frc.robot.subsystems.swerveDrive;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -97,6 +98,23 @@ class SwerveDriveOdometryStateTest {
         rig.wheelsForward(1.0);
         DriveOdometryState s = rig.step();
         assertEquals(Math.PI / 2, s.encoderState.linearAccelerationHeading, EPS);
+    }
+
+    @Test
+    void brakingReadsAsBackwardAcceleration() {
+        // Consumers take the forward component as magnitude × cos(heading − robot heading).
+        // The magnitude used to be the signed change in speed while the heading is the
+        // vector's direction, so braking read as forward acceleration (B8).
+        Rig rig = new Rig(0.0);
+        rig.wheelsForward(2.0);
+        rig.step();
+        rig.wheelsForward(1.0);         // slowing down, still moving forward
+        DriveOdometryState s = rig.step();
+
+        double mag = s.encoderState.linearAccelerationMagnitude;
+        double fwd = mag * Math.cos(s.encoderState.linearAccelerationHeading);
+        assertTrue(mag > 0, "magnitude must be positive, was " + mag);
+        assertTrue(fwd < 0, "braking must read as backward acceleration, was " + fwd);
     }
 
     @Test
