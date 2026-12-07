@@ -242,14 +242,24 @@ The encoder is ratiometric to the **5 V** rail (not 3.3 V as first planned).
 
 #### `DriveOdometryState`
 
-**Status:** Not started · **Test:** `lib/swerve/DriveOdometryStateTest` · Coverage shows 100%,
-but only because the swerve tests run it. Nothing checks its values yet.
+**Status:** In progress (B9, B10 fixes waiting on a decision) · **Test:**
+`robot/subsystems/swerveDrive/SwerveDriveOdometryStateTest` (16 tests; 3 fail by design). The
+class only holds data; its values are computed in `SwerveDrive.computeOdometryState()`, so the
+tests drive a `SwerveDrive` on fakes with sim time stepped exactly 20 ms per loop.
+**Bugs:** [B6](#bugs-found), [B8](#bugs-found) fixed; [B9](#bugs-found), [B10](#bugs-found) open
 
-- [x] Velocity and acceleration headings are field-relative, encoder and IMU, at yaw 0 and 90°
-    (B6; `robot/subsystems/swerveDrive/SwerveDriveOdometryStateTest`, 6 tests with B8)
+- [x] Velocity and acceleration headings are field-relative, encoder and IMU, at yaw 0 and 90° (B6)
 - [x] Acceleration magnitude is ≥ 0 and braking reads as backward acceleration (B8)
-- [ ] Blend alpha 0 → pure encoder, alpha 1 → pure IMU, alpha 0.5 → midpoint
-- [ ] CoR velocity and acceleration from known inputs
+- [x] Zero state before the first loop; timestamp is the loop time
+- [x] Encoder linear and IMU angular acceleration are the change over one loop
+- [x] IMU velocity = last loop's encoder velocity + one loop of IMU acceleration (anchored, no drift)
+- [x] CoR velocity and acceleration are its rates of change, in all three buckets
+- [x] Blended speed weights the encoder by alpha
+- [x] Blended direction is encoder-dominant like the speed: **fails today** (B9)
+- [x] A source reporting zero acceleration doesn't bend the blended direction: **fails today** (B9)
+- [x] Blended angular rates are IMU-dominant, as documented: **fails today** (B10)
+- [ ] Alpha 0 → pure IMU and alpha 1 → pure encoder (linear); needs the alpha read moved before
+    the computation (it applies one loop late today)
 
 #### `SwerveHardware`
 
@@ -656,6 +666,8 @@ The first real check that the physics-based `FF` factories produce the right vol
 | B6 | `SwerveDrive.computeOdometryState()` | `DriveOdometryState` documents velocity and acceleration headings as field-relative, and `ShooterAimController`, `FF.pivotingElevator` and `ElevatorMechanism` read them that way, but they were computed in the robot frame (`toChassisSpeeds()`, Pigeon accelerations). On-the-move aim and the elevator inertia terms were wrong whenever the robot wasn't facing 0°. | `ae9cc88` (seam `ea1e81d`) | `122e46b` |
 | B7 | `ShotProfile` / `ShooterConstants` pivot offset | Docs said +X = right, +Y = forward; the code uses the WPILib robot frame (+X = forward, +Y = left), and the constants followed the docs, placing the pivot 90° off. Decision: keep the code, change docs and constants (same physical point). | `ef650bf` (convention test) | `ef650bf` |
 | B8 | `SwerveDrive.computeOdometryState()` | Encoder `linearAccelerationMagnitude` is the signed change in *speed* (negative when braking), but `linearAccelerationHeading` is the direction of the acceleration *vector*. Braking while driving forward gives a backward heading and a negative magnitude, so consumers (`mag × cos(heading − robotHeading)` in both elevator feed-forwards) read forward acceleration. The IMU bucket uses `hypot` (always ≥ 0), so the blend mixes the two conventions. Fixed: magnitude = `hypot(ax, ay)`. Found by reading. | `a2bdc51` | `bb28349` |
+| B9 | `SwerveDrive.computeOdometryState()` blend | Blended magnitudes weight the encoder by alpha, but `blendAngle(enc, imu, alpha)` weights the *IMU* by alpha, so at 0.7 the speed is 70% encoder and its direction 70% IMU. Blending magnitude and direction separately also lets a zero vector's meaningless direction (`atan2(0, 0) = 0`) pull the result toward field +X. Proposed fix: blend the x/y components, then take magnitude and direction. | `bab8d6d` | Waiting on decision |
+| B10 | `SwerveDrive.computeOdometryState()` blend | `DriveOdometryState` and `SwerveConstants` document angular velocity/acceleration as IMU-dominant, but the code gives the IMU `1 − alpha` (30% at the default 0.7). Proposed fix: IMU weight alpha, encoder `1 − alpha`, as documented. | `bab8d6d` | Waiting on decision |
 | B4 | `ShooterCalculator` table lookup | A one-row table returns NaN rpm / hood / ToF for any other distance (groups with < 2 rows are skipped), and two rows at the same distance at the table edge give ±Infinity rpm when extrapolating (divide by zero). No warning either way. Likely early in a season. | `77b191e`, `be862d6` | `cdcb74c` (nearest-row fallback), `0284147` (`ShotProfile` rejects duplicate rows) |
 | B2 | `ThriftyAnalogEncoder.getAbsoluteAngleRad()` | Returned 2π instead of 0 when the reading equals the offset (`MathUtil.inputModulus(x, 0, 1)` maps a whole turn to 1). Breaks the [0, 2π) contract; likely right after measuring offsets. Low severity: 2π and 0 point the same way. | `e85aa78` | `35ce09a` |
 
@@ -706,3 +718,4 @@ Line % / branch %, from `./gradlew coverageSummary`. Add a row when a phase fini
 | 2026-12-07 | B5 fixed (release-time on-the-move model, full-circle turret bounds), `ShooterOutput` distance + ToF, Q5 fixed (Dashboard logging). `ShooterCalculator` done. Found B6 (odometry velocity frame) and B7 (pivot offset frame). 226 tests passing. |
 | 2026-12-07 | B6 fixed (odometry velocity/acceleration now field-relative; `RobotLogger.init(DataLog)` seam so `SwerveDrive.periodic()` runs in tests). B7 fixed (pivot offset documented in the WPILib frame, constants converted, convention test). Found B8 (acceleration magnitude sign). 232 tests passing. |
 | 2026-12-07 | B8 fixed (acceleration magnitude is now the vector size; heading carries direction). 233 tests passing. |
+| 2026-12-07 | `DriveOdometryState`: 11 new tests with exact sim timing (13 pass). Found B9 (blend direction weighting, polar blending) and B10 (angular blend not IMU-dominant); fixes proposed. Pigeon named in docs. |
