@@ -293,6 +293,17 @@ class ShooterCalculatorTest {
             "heading bounds must be finite, were " + out.headingBoundsDeg[0] + ", " + out.headingBoundsDeg[1]);
     }
 
+    @Test
+    void turretThatCanFaceEveryDirectionAllowsEveryHeading() {
+        // Soft range of 400°: aim − softMax and aim − softMin wrap past each other, which used
+        // to give a 40° window instead of the whole circle (B5).
+        ShooterCalculator c = new ShooterCalculator(PROFILE, 50, 3, -200, 200, -200, 200);
+        ShooterOutput out = c.calculateStaticShot("Hub", 0, 0, 12, 0, 90);
+        for (double hdg = -179; hdg <= 180; hdg += 1) {
+            assertTrue(out.isHeadingInBounds(hdg), "heading " + hdg + "° should be allowed");
+        }
+    }
+
     // ── On the move ───────────────────────────────────────────────────────────
     // Table with real flight times: ToF = 0.05 s/ft, rpm = 3000 + 100 rpm/ft past 10 ft.
     // Pivot at robot center. Target at the field origin; robot on the +X axis facing it.
