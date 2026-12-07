@@ -139,10 +139,24 @@ public final class RobotLogger {
         }
 
         DataLogManager.start(path);
-        log = DataLogManager.getLog();
 
         // Also capture stdout/stderr to the log
         DataLogManager.logConsoleOutput(true);
+
+        init(DataLogManager.getLog());
+    }
+
+    /**
+     * Creates every entry on the given log instead of starting DataLogManager. {@link #init()}
+     * uses this with the DataLogManager log; tests pass an in-memory log (for example a
+     * {@code DataLogWriter} on a null stream) so code that logs can run without writing files.
+     * Does nothing if already initialized.
+     *
+     * @param dataLog the log to create entries on
+     */
+    public static void init(DataLog dataLog) {
+        if (initialized) return;
+        log = dataLog;
 
         initDriveEntries();
         initVisionEntries();
