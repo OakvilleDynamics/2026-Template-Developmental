@@ -13,7 +13,7 @@ package frc.lib.swerve;
  *   <li>Weakness: accumulates error from wheel slip over time</li>
  * </ul>
  *
- * <p>{@code imuState} — derived from ADIS16470 IMU only.
+ * <p>{@code imuState} — derived from the gyro (Pigeon 2.0 through {@code IGyroIO}) only.
  *
  * <ul>
  *   <li>Reliable for: angular velocity, angular acceleration, heading</li>
