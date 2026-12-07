@@ -660,9 +660,15 @@ public class SwerveDrive extends SubsystemBase implements IAimDriveState {
     // ─────────────────────────────────────────────────────────────────────────
 
     private DriveOdometryState computeOdometryState(double dt) {
+        // The wheels and the Pigeon measure along the robot's own axes; DriveOdometryState
+        // headings are field-relative, so rotate both by the yaw first (B6). prevLinVelX/Y
+        // are kept in the field frame, so acceleration includes turning while moving.
+        Rotation2d yaw       = getYaw();
         ChassisSpeeds enc    = kinematics.toChassisSpeeds(getModuleStates());
-        double encVx         = enc.vxMetersPerSecond;
-        double encVy         = enc.vyMetersPerSecond;
+        Translation2d encVel = new Translation2d(enc.vxMetersPerSecond, enc.vyMetersPerSecond)
+                                   .rotateBy(yaw);
+        double encVx         = encVel.getX();
+        double encVy         = encVel.getY();
         double encLinVelMag  = Math.hypot(encVx, encVy);
         double encLinVelHdg  = Math.atan2(encVy, encVx);
         double encAccelVx    = (encVx - prevLinVelX) / dt;
@@ -688,8 +694,10 @@ public class SwerveDrive extends SubsystemBase implements IAimDriveState {
         // IGyroIO: yaw rate in deg/s, acceleration in g
         double imuAngVelRad   = Math.toRadians(gyro.getYawRateDps());
         double imuAngAccel    = (imuAngVelRad - prevImuAngVel) / dt;
-        double imuAxMs2       = gyro.getAccelXG() * 9.81;
-        double imuAyMs2       = gyro.getAccelYG() * 9.81;
+        Translation2d imuAcc  = new Translation2d(gyro.getAccelXG() * 9.81, gyro.getAccelYG() * 9.81)
+                                    .rotateBy(yaw);
+        double imuAxMs2       = imuAcc.getX();
+        double imuAyMs2       = imuAcc.getY();
         double imuLinAccelMag = Math.hypot(imuAxMs2, imuAyMs2);
         double imuLinAccelHdg = Math.atan2(imuAyMs2, imuAxMs2);
         double imuLinVelX     = prevLinVelX + imuAxMs2 * dt;
