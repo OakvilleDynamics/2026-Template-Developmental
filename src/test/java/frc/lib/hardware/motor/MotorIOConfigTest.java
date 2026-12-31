@@ -15,6 +15,8 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import org.wpilib.hardware.bus.CANPort;
+
 /**
  * MotorIOConfig: the immutable per-controller settings every IMotorIO is built from.
  *
@@ -43,6 +45,7 @@ class MotorIOConfigTest {
             .withContinuousWrap(true)
             .withCanSignals(100, 2, true)
             .withNovaMotorType(MotorIOConfig.NovaMotorType.MINION)
+            .withCanPort(CANPort.CAN_S2)
             .build();
     }
 
