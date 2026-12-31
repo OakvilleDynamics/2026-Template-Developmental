@@ -155,12 +155,13 @@ public final class MotorModels {
     // =========================================================================
 
     /**
-     * REV NEO (primary mechanism motor; paired with SparkMax or SparkFlex).
+     * REV NEO V1.1 (primary mechanism motor; paired with SparkMax or SparkFlex).
+     * REV's "empirical" values, measured with a SPARK MAX. For the NEO 2.0 use NEO_2.
      * Source: https://www.revrobotics.com/rev-21-1650/
-     * Verify: stall torque 3.36 N·m, stall current 166 A, free speed 5880 RPM.
+     * Verify: stall torque 2.6 N·m, stall current 105 A, free speed 5676 RPM.
      */
     public static final MotorModel NEO = new MotorModel(
-        "REV NEO", 3.36, 166, 5880, 1.8);
+        "REV NEO", 2.6, 105, 5676, 1.8);
 
     /**
      * REV NEO 550 (small/lightweight mechanisms + UltraPlanetary gearbox).
