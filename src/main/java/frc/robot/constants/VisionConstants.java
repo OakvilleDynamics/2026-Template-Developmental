@@ -233,16 +233,4 @@ public final class VisionConstants {
      * More tags → lower multiplier → higher trust in that measurement.
      */
     public static final double[] VISION_STD_DEV_TAG_SCALE = { 2.0, 1.0, 0.5 };
-
-    //==========================================================================
-    // Complementary filter blend weight
-    //==========================================================================
-
-    /**
-     * Alpha weight for blended pose in DriveOdometryState.
-     * Linear velocity/accel: encoder weighted alpha, IMU 1 − alpha.
-     * Angular velocity/accel: IMU weighted alpha, encoder 1 − alpha.
-     * Tunable live from the dashboard: "Drive/Blend Alpha"
-     */
-    public static final double ODOMETRY_BLEND_ALPHA = 0.7;
 }
