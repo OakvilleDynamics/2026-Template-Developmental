@@ -1,7 +1,7 @@
 # FRC Team 8719 — Robot Codebase Architecture
 ### 2026 Season | Swerve Drive + Vision + PathPlanner
 
-> **This branch targets WPILib 2027 alpha 7 / SystemCore.** See "WPILib 2027 / SystemCore Notes" in `CLAUDE.md` for what differs from the 2026 code on `master`.
+> **This branch targets WPILib 2027 alpha 7 / SystemCore.** See "WPILib 2027 / SystemCore Notes" in `CLAUDE.md` for what differs from the 2026 code, which is kept on `unit-tests`.
 
 ---
 
