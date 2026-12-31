@@ -674,12 +674,16 @@ public class SwerveDrive extends SubsystemBase implements IAimDriveState {
             new double[]{corX, corY}, new double[]{corVx, corVy}, new double[]{corAx, corAy}
         );
 
+        // Blend x/y components, then take size and direction. Blending headings directly would
+        // let a zero vector's meaningless heading (atan2(0, 0) = 0) bend the result (B9).
         double a = blendAlpha;
+        double blendVx = a * encVx      + (1-a) * imuLinVelX;
+        double blendVy = a * encVy      + (1-a) * imuLinVelY;
+        double blendAx = a * encAccelVx + (1-a) * imuAxMs2;
+        double blendAy = a * encAccelVy + (1-a) * imuAyMs2;
         DriveOdometryState.Bucket blended = new DriveOdometryState.Bucket(
-            a * encLinVelMag  + (1-a) * imuLinVelMag,
-            blendAngle(encLinVelHdg, imuLinVelHdg, a),
-            a * encLinAccel   + (1-a) * imuLinAccelMag,
-            blendAngle(encLinAccelHdg, imuLinAccelHdg, a),
+            Math.hypot(blendVx, blendVy), Math.atan2(blendVy, blendVx),
+            Math.hypot(blendAx, blendAy), Math.atan2(blendAy, blendAx),
             (1-a) * imuAngVelRad + a * encAngVel,
             (1-a) * imuAngAccel  + a * encAngAccel,
             new double[]{corX, corY}, new double[]{corVx, corVy}, new double[]{corAx, corAy}
@@ -690,13 +694,6 @@ public class SwerveDrive extends SubsystemBase implements IAimDriveState {
         prevCorX = corX; prevCorY = corY; prevCorVelX = corVx; prevCorVelY = corVy;
 
         return new DriveOdometryState(encBucket, imuBucket, blended, Timer.getTimestamp());
-    }
-
-    private double blendAngle(double a1, double a2, double alpha) {
-        double diff = a2 - a1;
-        while (diff >  Math.PI) diff -= 2 * Math.PI;
-        while (diff < -Math.PI) diff += 2 * Math.PI;
-        return a1 + alpha * diff;
     }
 
     // ─────────────────────────────────────────────────────────────────────────
