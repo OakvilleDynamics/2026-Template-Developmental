@@ -22,6 +22,7 @@ import frc.lib.hardware.motor.MotorModels.MotorModel;
 /// - Kraken X60, X44: WCP motor performance pages, FOC rows (CTREMotor always requests FOC)
 /// - Minion: CTR dyno values, as used by WPILib's `DCMotor.getMinion()`
 /// - Falcon 500: WPILib's `DCMotor.getFalcon500()`
+/// - NEO (V1.1): REV product page, the "empirical" values
 /// - NEO 550, NEO Vortex: REV product pages
 /// - Pulsar 775: ReCalc only; ThriftyBot's own page could not be read
 class MotorModelsTest {
@@ -44,7 +45,6 @@ class MotorModelsTest {
         return models;
     }
 
-    // NEO has no row yet: REV publishes several sets and none match (docs/TESTING_PLAN.md, Q7).
     @ParameterizedTest
     @CsvSource({
         // motor, stall torque N·m, stall current A, free speed RPM, free current A
@@ -52,6 +52,7 @@ class MotorModelsTest {
         "KRAKEN_X44, 5.01, 329, 7368,  3.0",
         "MINION,     3.17, 211, 7704,  2.0",
         "FALCON_500, 4.69, 257, 6380,  1.5",
+        "NEO,        2.60, 105, 5676,  1.8",
         "NEO_550,    0.97, 100, 11000, 1.4",
         "NEO_VORTEX, 3.60, 211, 6784,  3.6",
         "PULSAR_775, 3.10, 189, 7500,  2.7"
