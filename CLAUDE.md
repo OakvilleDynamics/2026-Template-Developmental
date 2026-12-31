@@ -8,7 +8,7 @@ It is loaded automatically by Claude Code at the start of every session. Keep it
 ## Project Overview
 
 From-scratch swerve drive robot codebase for **FRC Team 8719**, built using:
-- **WPILib 2027 alpha 7** (Java 25, SystemCore) — this branch; see "WPILib 2027 / SystemCore Notes". The 2026 code lives on `master`.
+- **WPILib 2027 alpha 7** (Java 25, SystemCore) — see "WPILib 2027 / SystemCore Notes". The last WPILib 2026 (roboRIO) code lives on `unit-tests`.
 - **Phoenix 6** — CTRE motor/sensor library (Kraken X60 drive, Minion steer)
 - **PhotonVision** — three-camera vision system (AprilTag pose estimation + game piece detection)
 - **PathPlannerLib 2027.0.0-alpha-4.1** (SystemCore alpha) — on-the-fly AD* pathfinding
@@ -628,13 +628,13 @@ Each new season:
 - `Command.schedule()` deprecated — use `CommandScheduler.getInstance().schedule(cmd)`
 - Phoenix 6 required for Kraken X60 and Minion — no Phoenix 5 APIs
 
-## WPILib 2027 / SystemCore Notes (this branch)
+## WPILib 2027 / SystemCore Notes
 
-This branch (`2027-staging`) is the `master` code ported to **WPILib 2027 alpha 7**
+`master` runs on **WPILib 2027 alpha 7**, ported from the 2026 code
 for **SystemCore**. Build with the 2027 JDK (Java 25):
 `JAVA_HOME=~/wpilib/2027_alpha7/jdk ./gradlew build`. Simulate with `./gradlew run`.
 
-| 2026 | 2027 on this branch |
+| 2026 | 2027 |
 |---|---|
 | `edu.wpi.first.*` | `org.wpilib.*` (often a different subpackage) |
 | SmartDashboard (inside `Dashboard` only) | `Dashboard.log` → `Telemetry.log` → `/Telemetry/<key>`; `Dashboard.tunable/toggle` → `Tunables` → `/Tunables/<key>`. Callers are unchanged — only `Dashboard.java` differs between years. Asking for an existing tunable key returns the existing tunable |
