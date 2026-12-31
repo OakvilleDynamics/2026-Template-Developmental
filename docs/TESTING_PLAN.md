@@ -41,7 +41,7 @@ in the same commit as the tests it describes.
 | Phase | Scope | Done / total | Status |
 |---|---|---|---|
 | 0 | Tooling | 3 / 3 | Done |
-| 1 | Pure logic and edge cases | 10 / 18 | In progress |
+| 1 | Pure logic and edge cases | 11 / 18 | In progress |
 | 2 | Mechanism and command logic (fakes) | 0 / 10 | Not started |
 | 3A | Sim objects | 0 / 8 | Not started |
 | 3B | Closed-loop sim tests | 0 / 7 | Not started |
@@ -182,12 +182,20 @@ No hardware, no doubles. Cover the normal case first, then the edges.
 
 #### `RobotLogger`
 
-**Status:** Not started · **Test:** `lib/util/RobotLoggerTest`
+**Status:** Done · **Test:** `lib/util/RobotLoggerTest` (3 tests)
 
 - [x] Seam: `init(DataLog)` creates the entries on a supplied log, so tests that run
     `SwerveDrive.periodic()` use an in-memory `DataLogWriter` (`ea1e81d`)
-- [ ] `init()` is safe to call twice
-- [ ] Cases to be listed after reading the class
+- [x] Seam: package-private `createEntries(DataLog)`, because `init()` only works once per JVM
+- [x] `init()` is safe to call twice: the first log is kept, the second gets no entries
+- [x] Every public entry writes to its expected path and type (52 entries, found by reflection,
+    so a new field needs a row in the test's table), and no two share a path
+
+Not covered: `init()` starting `DataLogManager` (writes real files) and the USB / internal storage
+message. Check both on the robot.
+
+**WPILib gotcha:** a `for` loop over `DataLogReader` skips a last record shorter than 16 bytes;
+`DataLogReader.forEach` reads them all.
 
 ### `frc.lib.hardware`
 
@@ -734,3 +742,4 @@ Line % / branch %, from `./gradlew coverageSummary`. Add a row when a phase fini
 | 2026-12-30 | `DriveOdometryState` done: blend weight limit tests, and a changed weight now applies in the same loop (`dd2dff2`). 246 tests passing. |
 | 2026-12-30 | `Units` done: no bugs found. Non-finite angles documented as passing through as NaN. 273 tests passing. |
 | 2026-12-30 | `ConfigVerifier` and `ConfigVerifyResult` done: no bugs found, raised Q6 (a throwing device stops the robot program). Added `DashboardCapture`. 284 tests passing. |
+| 2026-12-30 | `RobotLogger` done: no bugs found; swapping two log paths on purpose fails the test. Q6 deferred to `TODOs.md`. 287 tests passing. |
