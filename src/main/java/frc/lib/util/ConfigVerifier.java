@@ -41,8 +41,8 @@ import org.wpilib.framework.RobotBase;
  * <h2>Fault surface</h2>
  *
  * <ul>
- *   <li>Dashboard key {@code "ConfigVerifier/Status"} — "OK" or "FAULTS DETECTED"</li>
- *   <li>Dashboard key {@code "ConfigVerifier/Faults"} — blank-separated fault details</li>
+ *   <li>Dashboard key {@code "ConfigVerifier/Status"} — "OK", or the number of faults detected</li>
+ *   <li>Dashboard key {@code "ConfigVerifier/Faults"} — fault details, one device after another</li>
  *   <li>Driver Station console — DriverStationErrors.reportError() for any failure</li>
  * </ul>
  *
