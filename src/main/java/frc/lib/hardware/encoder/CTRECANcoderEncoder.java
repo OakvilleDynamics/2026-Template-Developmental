@@ -1,10 +1,12 @@
 package frc.lib.hardware.encoder;
 
+import com.ctre.phoenix6.CANBus;
 import com.ctre.phoenix6.hardware.CANcoder;
+import org.wpilib.hardware.bus.CANPort;
 
 /**
  * IAbsoluteEncoderIO for the CTRE CANcoder (Phoenix 6).
- * Operates on the standard roboRIO CAN bus — no CANivore required.
+ * Works on any SystemCore CAN port — no CANivore required.
  *
  * <p>getAbsolutePosition() returns rotations in [-0.5, 0.5). The mounting-angle
  * offset is subtracted and the result is normalized to [0, 1) before converting
@@ -22,10 +24,11 @@ public class CTRECANcoderEncoder implements IAbsoluteEncoderIO {
 
     /**
      * @param canId           CANcoder CAN bus ID
+     * @param canPort         SystemCore CAN port the CANcoder is wired to
      * @param offsetRotations rotations to subtract so 0 rot = zero direction
      */
-    public CTRECANcoderEncoder(int canId, double offsetRotations) {
-        this.canCoder        = new CANcoder(canId);
+    public CTRECANcoderEncoder(int canId, CANPort canPort, double offsetRotations) {
+        this.canCoder        = new CANcoder(canId, new CANBus(canPort));
         this.offsetRotations = offsetRotations;
     }
 

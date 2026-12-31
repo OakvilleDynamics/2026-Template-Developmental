@@ -1,5 +1,7 @@
 package frc.lib.hardware.motor;
 
+import org.wpilib.hardware.bus.CANPort;
+
 /**
  * Immutable hardware settings for ONE motor controller. Build with
  * MotorIOConfig.builder(canId, vendor), then pass to IMotorIO.create().
@@ -33,16 +35,19 @@ package frc.lib.hardware.motor;
  *   <li>{@code continuousWrap}: hardware on CTRE/REV, software on Nova</li>
  *   <li>{@code signal rates / optimizeCanUtilization}: CTRE only</li>
  *   <li>{@code novaMotorType}: Nova only — checked by ConfigVerifier</li>
+ *   <li>{@code canPort}: SystemCore CAN port (all vendors; default CAN_S0)</li>
  * </ul>
  */
 public final class MotorIOConfig {
 
-    /** Motor attached to a ThriftyBot Nova. Mirrors ThriftyNova.MotorType. */
-    public enum NovaMotorType { NEO, MINION, BRUSHED }
+    /** Motor attached to a ThriftyBot Nova. Mirrors ThriftyLib's Motor.MotorType. */
+    public enum NovaMotorType { NEO, MINION, PULSAR, BRUSHED }
 
     // ── Identity ──────────────────────────────────────────────────────────────
     public final int         canId;
     public final MotorVendor vendor;
+    /** SystemCore CAN port the controller is wired to. Default CAN_S0. */
+    public final CANPort     canPort;
 
     // ── Direction / neutral ───────────────────────────────────────────────────
     public final boolean inverted;
@@ -86,6 +91,7 @@ public final class MotorIOConfig {
     private MotorIOConfig(Builder b) {
         this.canId                   = b.canId;
         this.vendor                  = b.vendor;
+        this.canPort                 = b.canPort;
         this.inverted                = b.inverted;
         this.brakeOnNeutral          = b.brakeOnNeutral;
         this.gearRatio               = b.gearRatio;
@@ -120,6 +126,7 @@ public final class MotorIOConfig {
     /** Copy every field into a new Builder — used to derive follower configs. */
     public Builder toBuilder() {
         Builder b = new Builder(canId, vendor);
+        b.canPort                 = canPort;
         b.inverted                = inverted;
         b.brakeOnNeutral          = brakeOnNeutral;
         b.gearRatio               = gearRatio;
@@ -153,6 +160,7 @@ public final class MotorIOConfig {
     public static final class Builder {
         private int         canId;
         private MotorVendor vendor;
+        private CANPort     canPort = CANPort.CAN_S0;
 
         private boolean inverted                = false;
         private boolean brakeOnNeutral          = true;
@@ -267,6 +275,12 @@ public final class MotorIOConfig {
             this.signalUpdateHz         = updateHz;
             this.tempSignalUpdateHz     = tempUpdateHz;
             this.optimizeCanUtilization = optimizeCanUsage;
+            return this;
+        }
+
+        /** SystemCore CAN port the controller is wired to (CAN_S0..S4, CAN_D0..D5). */
+        public Builder withCanPort(CANPort port) {
+            this.canPort = port;
             return this;
         }
 

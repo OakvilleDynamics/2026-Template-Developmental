@@ -8,15 +8,15 @@ import org.photonvision.PhotonCamera;
 import org.photonvision.targeting.PhotonPipelineResult;
 import org.photonvision.targeting.PhotonTrackedTarget;
 
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Pose3d;
-import edu.wpi.first.math.geometry.Translation2d;
-import edu.wpi.first.util.datalog.BooleanLogEntry;
-import edu.wpi.first.util.datalog.IntegerLogEntry;
-import edu.wpi.first.wpilibj.DataLogManager;
-import edu.wpi.first.wpilibj.Timer;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Pose3d;
+import org.wpilib.math.geometry.Translation2d;
+import org.wpilib.datalog.BooleanLogEntry;
+import org.wpilib.datalog.IntegerLogEntry;
+import org.wpilib.system.DataLogManager;
+import org.wpilib.system.Timer;
 import frc.lib.util.Dashboard;
-import edu.wpi.first.wpilibj2.command.SubsystemBase;
+import org.wpilib.command2.SubsystemBase;
 
 import frc.robot.constants.GamePieceConstants;
 import frc.robot.subsystems.swerveDrive.SwerveDrive;
@@ -67,6 +67,7 @@ public class GamePieceVisionSubsystem extends SubsystemBase {
 
     // ── Hardware ──────────────────────────────────────────────────────────────
     private final PhotonCamera   intakeCam;
+    private PhotonPipelineResult intakeResult = new PhotonPipelineResult();
     private final SwerveDrive    drive;
 
     // ── Tracked pieces ────────────────────────────────────────────────────────
@@ -128,7 +129,8 @@ public class GamePieceVisionSubsystem extends SubsystemBase {
 
     @Override
     public void periodic() {
-        PhotonPipelineResult result = intakeCam.getLatestResult();
+        intakeResult = VisionSubsystem.latestResult(intakeCam, intakeResult);
+        PhotonPipelineResult result = intakeResult;
 
         // Track connectivity: PhotonCamera.isConnected() checks network presence
         cameraConnected = intakeCam.isConnected();
@@ -147,7 +149,7 @@ public class GamePieceVisionSubsystem extends SubsystemBase {
                 robotPoseAtCapture.getX(),
                 robotPoseAtCapture.getY(),
                 0.0,
-                new edu.wpi.first.math.geometry.Rotation3d(
+                new org.wpilib.math.geometry.Rotation3d(
                     0.0, 0.0, robotPoseAtCapture.getRotation().getRadians())
             );
             Pose3d cameraPose = robotPose3d.transformBy(

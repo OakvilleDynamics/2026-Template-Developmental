@@ -3,8 +3,8 @@ package frc.lib.util;
 import java.util.ArrayList;
 import java.util.List;
 
-import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj.RobotBase;
+import org.wpilib.driverstation.DriverStationErrors;
+import org.wpilib.framework.RobotBase;
 
 /**
  * Startup motor config verification registry.
@@ -43,7 +43,7 @@ import edu.wpi.first.wpilibj.RobotBase;
  * <ul>
  *   <li>Dashboard key {@code "ConfigVerifier/Status"} — "OK" or "FAULTS DETECTED"</li>
  *   <li>Dashboard key {@code "ConfigVerifier/Faults"} — blank-separated fault details</li>
- *   <li>Driver Station console — DriverStation.reportError() for any failure</li>
+ *   <li>Driver Station console — DriverStationErrors.reportError() for any failure</li>
  * </ul>
  *
  * <p>A per-device pass/fail is also pushed under "ConfigVerifier/&lt;DeviceName>".
@@ -128,7 +128,7 @@ public final class ConfigVerifier {
         Dashboard.log("ConfigVerifier/Faults", faultStr.toString());
 
         // DS console — loud and visible before enabling
-        DriverStation.reportError(
+        DriverStationErrors.reportError(
             "[ConfigVerifier] *** MOTOR CONFIG FAULT(S) — "
             + failures.size() + " of " + allResults.size() + " device(s) failed ***\n"
             + faultStr,

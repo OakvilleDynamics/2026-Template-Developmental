@@ -1,6 +1,6 @@
 package frc.robot.controls;
 
-import edu.wpi.first.wpilibj.Joystick;
+import org.wpilib.driverstation.Joystick;
 
 /**
  * Two Logitech Extreme 3D Pro flight sticks.

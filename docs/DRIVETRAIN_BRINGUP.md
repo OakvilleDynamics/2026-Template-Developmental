@@ -10,12 +10,12 @@ Future drivetrain software changes are tracked in `TODOs.md`.
 
 ## Part 1: Hardware and config checks (before deploying)
 
-- [ ] **Phoenix Tuner X:** Krakens 2/4/6/8 and Pigeon 1 are on the roboRIO CAN bus (not a CANivore), firmware is current, and you know the license status.
+- [ ] **Phoenix Tuner X:** Krakens 2/4/6/8 and Pigeon 1 are on the SystemCore CAN port set in `CANIDs.CAN_PORT` (default CAN_S0, not a CANivore), firmware is current, and you know the license status.
 - [ ] **Phoenix Pro license / FOC:** `CTREMotor` turns on FOC for every control request, and FOC needs a Phoenix Pro license. If the Krakens are unlicensed, look for an `UnlicensedFeatureInUse` fault and turn FOC off.
-- [ ] **Thrifty app:** Novas 3/5/7/9 match the corner they're on, firmware is current, and motor type is Minion.
+- [ ] **Thrifty app:** Novas 3/5/7/9 match the corner they're on, are on `CANIDs.CAN_PORT`, run firmware that supports ThriftyLib 2027, and motor type is Minion.
 - [x] **Gear ratios:** 5.79:1 drive (installed pinion) and 24:1 steer, confirmed from last season's code. Still confirm the wheels are 4".
 - [x] **Wheelbase:** measure pivot-to-pivot center distance and confirm 22" × 22" (`WHEEL_BASE_IN` in `RobotContainer`).
-- [ ] **Analog wiring:** encoders go FL→AI0, FR→AI1, BL→AI2, BR→AI3.
+- [ ] **Analog wiring:** encoders go FL→AI0, FR→AI1, BL→AI2, BR→AI3, and each encoder's jumper is in the 3.3 V position (SystemCore analog inputs read 0–3.3 V).
 - [ ] **Driver Station:** the Xbox controller, or the left flight stick, is on USB port 0, and the right stick is on port 1. The code doesn't detect the controller type: set `DRIVER_CONTROLLER` in `RobotContainer` and redeploy to switch.
 
 ---
@@ -26,12 +26,12 @@ Keep the robot on blocks with the wheels off the ground until step 7. Have someo
 
 Right flight-stick buttons 4–8 start pathfinding and game-piece hunting, which need cameras. Don't press them during bring-up. Vision will log missing-camera warnings; that's harmless.
 
-- [ ] **1. Deploy and look at the startup output.** Read the ConfigVerifier results in the Driver Station console: every module's drive and steer should pass with no mismatches. Also check for Alerts and the "PathPlanner unavailable" message.
-- [ ] **2. Absolute encoder range.** Disabled, turn each wheel through a full turn slowly and watch `Swerve/XX/Raw Volts` and `Swerve/XX/Raw Rot`. Volts should run from about 0 to about 5 V and Raw Rot from 0 to 1. If volts top out near 3.3 V, check the encoder's 3.3 V jumper. It should be in the default 5 V position.
+- [ ] **1. Deploy and look at the startup output.** Read the ConfigVerifier results in the Driver Station console: every module's drive and steer should pass with no mismatches. Also check the Driver Station for Alerts (2027 alerts are not on NetworkTables) and the "PathPlanner unavailable" message.
+- [ ] **2. Absolute encoder range.** Disabled, turn each wheel through a full turn slowly and watch `Swerve/XX/Raw Volts` and `Swerve/XX/Raw Rot`. Volts should run from about 0 to about 3.3 V and Raw Rot from 0 to 1. If Raw Rot tops out early or wraps oddly, check that the encoder's jumper is in the 3.3 V position.
 - [ ] **3. Directions and encoder sync, still disabled.** Viewed from above:
   - Turning a wheel counter-clockwise should increase both `Abs Enc Rot` and `Angle Deg`. If one goes the wrong way, flip `ABS_ENCODER_INVERTED` or `STEER_MOTOR_INVERTED` in `SwerveConstants`.
   - Turning the whole robot counter-clockwise should increase `Drive/Heading (deg)`. If it decreases, the gyro sign in `SwerveDrive.getYaw()` is wrong.
-  - **Steer sync: the internal encoder matches the absolute encoder.** Turn each wheel slowly by hand to a few angles and stop. `Angle Deg` (Nova internal encoder) should equal `Abs Enc Rot` × 360 within about 2°, after wrapping both to ±180°. `Steer Resyncs` should go up once or twice at boot and then stay flat. If `Angle Deg` barely moves, reads about 1/42 of the expected angle, or `Steer Resyncs` climbs every loop, `NovaMotor.setEncoderPosition` isn't sending ticks. On ThriftyLib 2026.1.2 it must pass motor rotations × 42 (internal ticks/rev). This applies only to 2026.1.2: 2026.3.2 `setIntPosition` takes rotations.
+  - **Steer sync: the internal encoder matches the absolute encoder.** Turn each wheel slowly by hand to a few angles and stop. `Angle Deg` (Nova internal encoder) should equal `Abs Enc Rot` × 360 within about 2°, after wrapping both to ±180°. `Steer Resyncs` should go up once or twice at boot and then stay flat. If `Angle Deg` is off by a constant factor or `Steer Resyncs` climbs every loop, `NovaMotor.setEncoderPosition` isn't being applied: on ThriftyLib 2027 it passes motor rotations to `Nova.setPosition()`.
 - [ ] **4. Steer offsets.**
   - Point every wheel straight forward with all bevel gears facing the same side, e.g. the robot's left. Using the same side for all four means all drive inversions should end up the same.
   - Record `Raw Rot` for each module into `XX_STEER_OFFSET_ROT` in `SwerveConstants` and redeploy. `Raw Rot` ignores the current offsets, so there's no need to zero them first. The starting values are last season's offsets (ticks ÷ 4096), so compare against them.
@@ -46,12 +46,12 @@ Right flight-stick buttons 4–8 start pathfinding and game-piece hunting, which
 
 - [ ] **5. Steer tuning, enabled on blocks.**
   - Give small rotate inputs; the wheels should form a rotation pattern. X-lock (right stick button 3) should give FL 45°, FR −45°, BL −45°, BR 45°.
-  - Raise steer kP from about 0.1 until the wheels snap to angle without oscillating, then add kD if needed. The values are live-tunable under `Swerve/XX/PID/`. Nova gains are per motor rotation (before the 24:1 steer ratio); steer kS should stay 0, since Nova applies it as a setpoint feedforward, not static friction.
+  - Raise steer kP from about 0.1 until the wheels snap to angle without oscillating, then add kD if needed. The values are live-tunable under `Swerve/XX/PID/`. Nova gains are per motor rotation (before the 24:1 steer ratio). The gains were tuned on ThriftyLib 2026, so re-check them on 2027. Steer kS should stay 0, since Nova applies it as its slot 0 `f` (feedforward) term, not static friction.
 - [ ] **6. Drive direction and feedforward, on blocks.**
-  - Push forward gently: all four wheels should spin "forward". If a wheel spins backward, flip its `XX_DRIVE_INVERTED` in `SwerveConstants`. Adding half a rotation to its offset (about 1.65 V) also works.
+  - Push forward gently: all four wheels should spin "forward". If a wheel spins backward, flip its `XX_DRIVE_INVERTED` in `SwerveConstants`. Adding half a rotation (0.5) to its offset also works.
   - Hold a steady half-speed input and compare `Speed MPS` with `Desired Speed MPS`. Adjust kV (starts at 0.7, in wheel rotations per second) until they match, then set kS to the smallest value that just starts the wheel moving. Add kP last.
 - [ ] **7. On the ground, at the reduced speed limit.**
-  - Zero the heading with the robot facing away from you (Xbox Start, or left flight stick button 2).
+  - Zero the heading with the robot facing away from you (Xbox Menu/Start, or left flight stick button 2).
   - Test forward/back, strafe, and rotate in place.
   - Field-relative check: turn the robot 90° and push forward; it should still drive away from you.
   - Finally, translate while rotating.

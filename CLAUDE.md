@@ -8,10 +8,10 @@ It is loaded automatically by Claude Code at the start of every session. Keep it
 ## Project Overview
 
 From-scratch swerve drive robot codebase for **FRC Team 8719**, built using:
-- **WPILib 2026** (Java)
+- **WPILib 2027 alpha 7** (Java 25, SystemCore) — this branch; see "WPILib 2027 / SystemCore Notes". The 2026 code lives on `master`.
 - **Phoenix 6** — CTRE motor/sensor library (Kraken X60 drive, Minion steer)
 - **PhotonVision** — three-camera vision system (AprilTag pose estimation + game piece detection)
-- **PathPlannerLib 2026.1.2** — on-the-fly AD* pathfinding
+- **PathPlannerLib 2027.0.0-alpha-4.1** (SystemCore alpha) — on-the-fly AD* pathfinding
 
 ---
 
@@ -21,7 +21,7 @@ From-scratch swerve drive robot codebase for **FRC Team 8719**, built using:
 - **Modules:** Thrifty Narrow swerve (×4 — FL, FR, BL, BR)
 - **Drive motors:** Kraken X60 (TalonFX, Phoenix 6)
 - **Steer motors:** Minion (TalonFX, Phoenix 6)
-- **Steer encoders:** Thrifty absolute analog encoders (0–3.3V, roboRIO analog ports)
+- **Steer encoders:** Thrifty absolute analog encoders (SystemCore analog inputs, 0–3.3 V — encoders jumpered for 3.3 V)
 - **IMU:** CTRE Pigeon 2.0 (CAN ID: `CANIDs.PIGEON2`; accessed through `IGyroIO` / `CTREPigeon2Gyro`; calibration done via Phoenix Tuner X, not in code)
 
 ### Vision
@@ -43,7 +43,7 @@ Two dedicated OrangePi 5 coprocessors — isolated by role for reliability and h
 
 Two top-level packages:
 
-- **`frc.lib`** — reusable on any robot. Copy a whole folder (e.g. `lib/mechanisms/shooter/` plus `lib/control/`, `lib/hardware/`, `lib/util/`) into another project and it compiles. **Never imports `frc.robot`.** Vendor libraries (`com.ctre`, `com.revrobotics`, `com.thethriftybot`) are imported only under `lib/hardware/`.
+- **`frc.lib`** — reusable on any robot. Copy a whole folder (e.g. `lib/mechanisms/shooter/` plus `lib/control/`, `lib/hardware/`, `lib/util/`) into another project and it compiles. **Never imports `frc.robot`.** Vendor libraries (`com.ctre`, `com.revrobotics`, `com.thrifty`) are imported only under `lib/hardware/`.
 - **`frc.robot`** — this robot only: lifecycle, wiring, constants, commands, and subsystems that still read robot constants directly (drivetrain, vision, pathplanning).
 
 Both rules are enforced by `src/test/java/frc/lib/ArchitectureTest.java` — `./gradlew test` fails if either is broken.
@@ -157,7 +157,7 @@ SwerveDrive, vision and pathplanning stay in `frc.robot` for now because they re
 
 No command or subsystem should call `SwerveDrive` drive methods directly. All driver-controlled motion routes through `DriveInput` → `SwerveDrive.drive()` or `SwerveDrive.drivePointAt()`.
 
-**Exception — PathPlanner:** `SwerveDrive.driveRobotRelative(ChassisSpeeds)` exists solely for PathPlanner's `AutoBuilder` lambda. PathPlanner outputs robot-relative `ChassisSpeeds` directly; routing through `DriveInput` would require a coordinate-frame roundtrip for no benefit. This method is registered once in `configureForAutoBuilder()` and never called directly by any command or subsystem.
+**Exception — PathPlanner:** `SwerveDrive.driveRobotRelative(ChassisVelocities)` exists solely for PathPlanner's `AutoBuilder` lambda. PathPlanner outputs robot-relative `ChassisVelocities` directly; routing through `DriveInput` would require a coordinate-frame roundtrip for no benefit. This method is registered once in `configureForAutoBuilder()` and never called directly by any command or subsystem.
 
 ### 2. `VisionSubsystem` is the only vision interface
 
@@ -203,7 +203,7 @@ Architectural decisions are discussed and agreed before any code is written. Exp
 Use `Dashboard.log(key, value)` for values to view and `Dashboard.tunable(key, default)` /
 `Dashboard.toggle(key, default)` (created once, read with `get()` each loop) for values an
 operator edits live. Never call SmartDashboard / Telemetry / Tunables directly: `Dashboard` is
-implemented on SmartDashboard for WPILib 2026 and on Telemetry + Tunables on the 2027 branch,
+implemented on Telemetry + Tunables on this (2027) branch and on SmartDashboard for WPILib 2026,
 so switching WPILib years changes only that file. It is also where publishing policy (what to
 send during a match vs. while tuning) belongs.
 
@@ -231,7 +231,7 @@ send during a match vs. while tuning) belongs.
 `.vscode/settings.json` enforce this in the editor. Continuation lines may align past the
 4-space grid (e.g. lining up method arguments).
 
-### Javadoc is HTML (WPILib 2026 / Java 17)
+### HTML Javadoc (existing comments; the WPILib 2026 branch)
 
 VS Code (and every Javadoc tool) renders `/** */` comments as **HTML**: line breaks are
 dropped, indentation is lost, and anything that looks like a tag (`List<Foo>`, `<= 2`) can
@@ -278,7 +278,9 @@ shows the class), and do not use `─── TITLE ───` banners or `•` bu
 Check a change with `./gradlew javadoc`: it must report no `error:` lines (missing
 `@param`/`@return` warnings are acceptable).
 
-### WPILib 2027 (Java 25): switch new comments to Markdown
+### WPILib 2027 (Java 25): new comments are Markdown
+
+This branch is on WPILib 2027, so the rule below applies here.
 
 WPILib 2027 moves to Java 25, which supports Markdown documentation comments (JEP 467):
 `///` lines instead of `/** */`, written in CommonMark — blank lines for paragraphs, `-`
@@ -321,14 +323,14 @@ Owns all four modules and the IMU. The only way to move the robot.
 | `driveWithHeadingBound(input, minDeg, maxDeg)` | Translation from driver; heading PID holds to nearest bound when outside `[minDeg, maxDeg]`; passes through driver omega when inside bounds. Publishes `Drive/HeadingBound/*` telemetry. |
 | `lockWheelsX()` | X-brace defense pattern |
 | `stop()` | Zero drive speed, hold steer angles |
-| `driveRobotRelative(ChassisSpeeds)` | PathPlanner-only — robot-relative, bypasses field-relative conversion |
+| `driveRobotRelative(ChassisVelocities)` | PathPlanner-only — robot-relative, bypasses field-relative conversion |
 
 **Pose API:**
 | Method | Description |
 |---|---|
 | `getPose()` | Kalman-filtered pose (vision + odometry fused) |
 | `resetPose(Pose2d)` | Seed estimator with known position |
-| `getRobotRelativeSpeeds()` | Encoder-derived ChassisSpeeds — PathPlanner feedback |
+| `getRobotRelativeSpeeds()` | Encoder-derived ChassisVelocities — PathPlanner feedback |
 | `addVisionMeasurement(pose, timestamp, tagCount)` | Inject vision into Kalman filter, trust scaled by tag count |
 | `getPoseAtTime(timestampSecs)` | Pose closest to given FPGA timestamp from ring buffer — for game piece back-projection |
 | `getOdometryState()` | Full `DriveOdometryState` snapshot |
@@ -399,7 +401,7 @@ Diagnostic counters (`frontMissFrames`, `rearMissFrames`, `frontHighAmbFrames`, 
 
 ### `AprilTagFieldCal` / `AprilTagFieldCalTab`
 
-Field calibration system. Measures per-tag position offsets vs. WPILib baseline. Outputs correction offsets three ways: Python script capture to laptop, backup to roboRIO, clipboard copy. Values are published through `Dashboard` under "Field Calibration/" for the Elastic "Field Calibration" tab.
+Field calibration system. Measures per-tag position offsets vs. WPILib baseline. Outputs correction offsets three ways: Python script capture to laptop, backup to the robot controller, clipboard copy. Values are published through `Dashboard` under "Field Calibration/" for the Elastic "Field Calibration" tab.
 
 ### `GamePieceVisionSubsystem`
 
@@ -609,7 +611,7 @@ TODO: replace hardcoded pathfind target with a selector (dashboard chooser or bu
 ## Season Change Checklist
 
 Each new season:
-1. `RobotContainer.GAME_YEAR_FIELD` — update `AprilTagFields` enum value
+1. `RobotContainer.GAME_YEAR_FIELD` — update `Fields` enum value
 2. `FieldTargets.java` — replace stub coordinates with real field target poses
 3. `PathPlannerConstants.ALLIANCE_ZONE_EXCLUSIONS` — populate with new field zone polygons
 4. `AprilTagIgnore.java` — review which tag IDs to suppress for known problem tags
@@ -620,11 +622,47 @@ Each new season:
 
 ---
 
-## WPILib 2026 Notes
+## WPILib Notes
 
 - `CommandBase` removed — all commands extend `Command` directly
 - `Command.schedule()` deprecated — use `CommandScheduler.getInstance().schedule(cmd)`
 - Phoenix 6 required for Kraken X60 and Minion — no Phoenix 5 APIs
+
+## WPILib 2027 / SystemCore Notes (this branch)
+
+This branch (`2027-staging`) is the `master` code ported to **WPILib 2027 alpha 7**
+for **SystemCore**. Build with the 2027 JDK (Java 25):
+`JAVA_HOME=~/wpilib/2027_alpha7/jdk ./gradlew build`. Simulate with `./gradlew run`.
+
+| 2026 | 2027 on this branch |
+|---|---|
+| `edu.wpi.first.*` | `org.wpilib.*` (often a different subpackage) |
+| SmartDashboard (inside `Dashboard` only) | `Dashboard.log` → `Telemetry.log` → `/Telemetry/<key>`; `Dashboard.tunable/toggle` → `Tunables` → `/Tunables/<key>`. Callers are unchanged — only `Dashboard.java` differs between years. Asking for an existing tunable key returns the existing tunable |
+| `Sendable` dashboard widgets | `TelemetryLoggable` (e.g. the Elastic swerve widget in `SwerveDrive`), logged every loop through `Dashboard.log` |
+| `DriverStation.getAlliance()`, `Alliance.Red` | `MatchState.getAlliance()`, `Alliance.RED` |
+| `DriverStation.isDisabled()` | `RobotState.isDisabled()` |
+| `DriverStation.reportWarning/Error` | `DriverStationErrors.reportWarning/Error` |
+| `AprilTagFields` / `AprilTagFieldLayout` / `AprilTag` | `Fields` / `Field` / `FieldTag` |
+| `ChassisSpeeds`, `SwerveModuleState` | `ChassisVelocities`, `SwerveModuleVelocity` (`optimize()` / `desaturateWheelVelocities()` return new objects) |
+| `MathUtil.clamp` | `Math.clamp` |
+| `Alert(text, AlertType)` | `Alert(id, text, Alert.Level)`; ids are unique per process, and alerts go to the Driver Station, not NetworkTables |
+| `robotInit()`, `testInit()` | Robot constructor, `utilityInit()` |
+| `XboxController.Button.kStart` | `XboxController.Button.MENU` |
+| `RobotController.getVoltage5V()`, 5 V analog | `getVoltage3V3()`; SystemCore analog inputs read 0–3.3 V |
+| One CAN bus | Every CAN device names a SystemCore port: `MotorIOConfig` / `MechanismConfig` `withCanPort()`, robot default `CANIDs.CAN_PORT` |
+| REV conversion factors | Removed in REVLib 2027; `REVMotor` converts native units itself (velocity slot 0, position slot 1). Hardware wrap stays (REVLib alpha-9 restored `positionWrappingInputRange`) |
+| ThriftyLib 2026 `ThriftyNova` | ThriftyLib 2027 `com.thrifty.nova.Nova`; `withNovaMotorType()` is required, and ThriftyLib simulates the Nova (`IMotorIO.simulationPeriodic()`) |
+| `PhotonCamera.getLatestResult()` | `getAllUnreadResults()`, read once per camera per loop through `VisionSubsystem.latestResult()` |
+| `/home/lvuser/logs` fallback | `DataLogManager.start()` chooses `/u/logs` (USB) or internal storage |
+
+**Not yet checked on SystemCore hardware:**
+- Thrifty encoders jumpered for 3.3 V and reading 0–1 rotation on SystemCore analog inputs.
+- Nova on ThriftyLib 2027: which way `Direction.fromInverted()` spins, the feed-forward unit
+  (sent as volts, as in 2026), the `kS` → slot 0 `f` mapping (ThriftyLib now calls `f` a
+  velocity feed-forward), and that the steer gains tuned on 2026 still hold.
+- REV gain scaling and hardware wrap in native units.
+- USB logging (`/u`) and FAT32 on SystemCore; Phoenix `SignalLogger` path `/u/`.
+- Which SystemCore CAN port each device is wired to (`CANIDs.CAN_PORT`).
 
 ---
 
@@ -642,9 +680,9 @@ Each new season:
 | Pathfind target selector (vs. hardcoded `"speaker"`) | `RobotContainer.java` |
 | Measure actual steer offset voltages | `SwerveConstants.java` |
 | Confirm CAN IDs match physical wiring | `SwerveConstants.java` |
+| Confirm the SystemCore CAN port (`CAN_PORT`) | `CANIDs.java` |
+| Move Thrifty steer encoder jumpers to 3.3 V | hardware |
 | Replace `buildTagReading()` delta calc with full reprojection geometry | `VisionSubsystem.java` |
-| Update PhotonVision API (deprecated `getLatestResult()`, `update()`) | `VisionSubsystem.java`, `GamePieceVisionSubsystem.java` |
-| Update `getPositionError()` (deprecated in WPILib 2026) | `SwerveDrive.java` |
 | Measure intake camera mounting position + angle | `GamePieceConstants.GAME_PIECE_CAMERA_TRANSFORM` |
 | Update game piece height once 2026 game piece is known | `GamePieceConstants.GAME_PIECE_HEIGHT_M` |
 | Wire `GamePieceHuntCommand` button bindings | `RobotContainer.configureButtonBindings()` |

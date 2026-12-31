@@ -1,6 +1,6 @@
 package frc.lib.mechanisms.shooter;
 
-import edu.wpi.first.wpilibj2.command.SubsystemBase;
+import org.wpilib.command2.SubsystemBase;
 
 import frc.lib.swerve.DriveOdometryState;
 import frc.lib.mechanisms.shooter.ShooterCalculator.ShooterOutput;
@@ -325,7 +325,7 @@ public class ShooterAimController extends SubsystemBase {
         }
 
         // --- 1. Read drivetrain state ---
-        edu.wpi.first.math.geometry.Pose2d pose = drive.getPose();
+        org.wpilib.math.geometry.Pose2d pose = drive.getPose();
         DriveOdometryState odo = drive.getOdometryState();
         DriveOdometryState.Bucket b = odo.blendedState;
 

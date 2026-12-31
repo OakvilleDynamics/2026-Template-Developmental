@@ -1,6 +1,8 @@
 # FRC Team 8719 — Robot Codebase Architecture
 ### 2026 Season | Swerve Drive + Vision + PathPlanner
 
+> **This branch targets WPILib 2027 alpha 7 / SystemCore.** See "WPILib 2027 / SystemCore Notes" in `CLAUDE.md` for what differs from the 2026 code on `master`.
+
 ---
 
 ## What This Document Is
@@ -78,7 +80,7 @@ src/main/java/frc/robot/
 │   ├── GamePieceConstants      ← Game piece camera, clustering, hunt behavior
 │   ├── PathPlannerConstants    ← PathPlanner config, robot mass/MOI, constraints
 │   ├── ShooterConstants        ← Shooter lookup table, pivot geometry → PROFILE (a ShotProfile)
-│   ├── CANIDs / PortIDs        ← Every CAN ID and roboRIO port in one place
+│   ├── CANIDs / PortIDs        ← Every CAN ID, the SystemCore CAN port, and every I/O port in one place
 │   └── AprilTagIgnore          ← Tag IDs to suppress at specific events
 │
 ├── pathplanning/           ← PathPlanner integration
@@ -220,7 +222,7 @@ PhotonVision UI for each: `http://<IP>:5800`
 | Resource headroom | Each coprocessor has full CPU and NPU available for its role — no pipeline contention, no priority fighting between AprilTag grayscale pipelines and color ML inference. |
 | Scalability | Adding a 2nd game piece camera (e.g. 2nd intake side) stays on the game piece coprocessor; the AprilTag side is untouched. The robot code just adds a 2nd `PhotonCamera` in `GamePieceVisionSubsystem`. |
 
-**`PhotonCamera` and NT transparency:** `PhotonCamera` instances are identified by camera name, not by IP. Both coprocessors connect to the roboRIO as NetworkTables clients. `PhotonCamera("intake_cam")` resolves through NT regardless of which physical device is running it — no robot code structural change is required to split or merge coprocessors.
+**`PhotonCamera` and NT transparency:** `PhotonCamera` instances are identified by camera name, not by IP. Both coprocessors connect to the robot controller as NetworkTables clients. `PhotonCamera("intake_cam")` resolves through NT regardless of which physical device is running it — no robot code structural change is required to split or merge coprocessors.
 
 ---
 
@@ -313,7 +315,7 @@ PathPlanner is configured once at startup in `SwerveDrive.configureForAutoBuilde
 - **Where is the robot?** → `SwerveDrive.getPose()` (Kalman-filtered pose)
 - **Reset pose** → `SwerveDrive.resetPose()` (used at auto start)
 - **How fast is it going?** → `SwerveDrive.getRobotRelativeSpeeds()` (encoder readout)
-- **Make it go this fast** → `SwerveDrive.driveRobotRelative(ChassisSpeeds)` (the PathPlanner exception to the DriveInput-only rule)
+- **Make it go this fast** → `SwerveDrive.driveRobotRelative(ChassisVelocities)` (the PathPlanner exception to the DriveInput-only rule)
 
 The last one is the only place in the codebase that bypasses `DriveInput`. PathPlanner outputs robot-relative speed commands directly — wrapping them in `DriveInput` would require an unnecessary coordinate-frame roundtrip. It's intentional, documented in `CLAUDE.md`, and only ever called by PathPlanner's internals.
 
@@ -454,13 +456,13 @@ Motor constants live in `MotorModels.java` (sourced from vendor datasheets). Pas
 
 | Feature | CTRE (TalonFX) | REV (SparkMax/Flex) | Nova |
 |---|---|---|---|
-| Native FF injection | `.withFeedForward(volts)` | `setSetpoint(..., arbFF, kVoltage)` | `setVelocity/Position(val, volts)` |
+| Native FF injection | `.withFeedForward(volts)` | `setSetpoint(..., arbFF, kVoltage)` | `NovaControl.position/velocity(val).withFeedForward(volts)` |
 | Motion profiling | MotionMagic (trapezoidal + S-curve) | MAXMotion (trapezoidal) | Software step-limiter (Rio) |
 | Stator current | ✓ | — (supply current only) | ✓ |
 | Hardware duty cycle ramp | ✓ | ✓ | ✓ |
 | ENCODER_SYNC following | ✓ | ✓ | ✗ (Nova follow() API blocks independent readback) |
 | Per-follower mixed topology | ✓ | ✓ | ✓ (MECHANICAL only) |
-| Gear ratio (native) | `SensorToMechanismRatio` | `positionConversionFactor` | Manual scaling in wrapper |
+| Gear ratio (native) | `SensorToMechanismRatio` | Manual scaling in `REVMotor` (REVLib 2027 removed conversion factors) | Manual scaling in wrapper (`sensorToMechanismRatio` pinned to 1.0) |
 
 ### Live PID tuning
 
@@ -482,7 +484,7 @@ The field calibration system lets the team measure and correct per-tag position 
 
 1. Drive to known positions and observe what the cameras report vs. what WPILib's field layout says
 2. The system calculates per-tag offset corrections
-3. Output is saved three ways: Python script capture to a laptop file, backup copy to the roboRIO, and clipboard copy
+3. Output is saved three ways: Python script capture to a laptop file, backup copy to the robot controller, and clipboard copy
 4. Corrections are applied to subsequent pose estimates
 
 This is accessible from the "Field Calibration" tab in Elastic. Run this procedure at each competition event after setup.
@@ -551,16 +553,16 @@ Both files land on the same USB drive. AdvantageScope opens them simultaneously 
 
 | Requirement | Spec |
 |---|---|
-| Format | **FAT32** — exFAT is not supported by the roboRIO |
+| Format | **FAT32** (the roboRIO did not support exFAT; not yet re-checked on SystemCore) |
 | Speed class | **Class 10 / UHS-I or faster** — slower drives can cause log write delays |
 | Capacity | **32GB or larger** — a full competition season generates several GB of logs |
 | Label | **`ROBOT_LOG`** recommended — easy to identify in the pit |
 
 ### USB drive best practices
 
-- **Insert before power-on.** `SignalLogger` and `RobotLogger` both attempt to open `/u/` in the `Robot` constructor. A drive inserted after init will not be used until the next reboot.
-- **Check the dashboard before each match.** `Logger/Storage Path` shows the active path. If it reads `Internal (/home/lvuser/logs/) — INSERT USB`, the drive is missing or unreadable.
-- **Eject safely in the pit.** Power down the robot before removing the drive. The roboRIO does not support hot-eject for FAT32.
+- **Insert before power-on.** `SignalLogger` (`/u/`) and `RobotLogger` (`/u/logs`, chosen by `DataLogManager`) both open the drive in the `Robot` constructor. A drive inserted after init will not be used until the next reboot.
+- **Check the dashboard before each match.** `Logger/Storage Path` shows the active path. If it reads `Internal (...) — INSERT USB`, the drive is missing or unreadable.
+- **Eject safely in the pit.** Power down the robot before removing the drive. Treat FAT32 as not hot-eject safe.
 - **Copy logs immediately after each match.** Don't wait until end of day — a robot reboot with a full internal fallback storage can overwrite earlier logs.
 - **One drive per event.** Label drives by event name (e.g. `ROBOT_LOG_DCMP`). Keep previous event drives as backups.
 - **Periodically verify drive health.** Run a filesystem check on the drive between events. FAT32 drives can develop errors after repeated hot-unplugs.
@@ -661,7 +663,7 @@ These are known gaps — in priority order for competition readiness:
 7. **Author PathPlanner final approach paths** → in PathPlanner GUI, then upgrade `PathfindCommand` to `pathfindThenFollowPath()`
 8. **Add alliance zone exclusions** → `PathPlannerConstants.ALLIANCE_ZONE_EXCLUSIONS` when 2026 field zones are published
 9. **Add target selector** → replace hardcoded `"speaker"` in `RobotContainer` with a dashboard chooser or multi-button map
-10. **Update PhotonVision API** → `VisionSubsystem.java` uses deprecated `getLatestResult()` and `update()` — update when PhotonVision publishes new API
+10. **SystemCore hardware checks** → see "Not yet checked on SystemCore hardware" in `CLAUDE.md`
 
 ---
 

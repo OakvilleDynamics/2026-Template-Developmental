@@ -6,25 +6,26 @@ import com.pathplanner.lib.config.PIDConstants;
 import com.pathplanner.lib.config.RobotConfig;
 import com.pathplanner.lib.controllers.PPHolonomicDriveController;
 
-import edu.wpi.first.math.MathUtil;
-import edu.wpi.first.math.MatBuilder;
-import edu.wpi.first.math.Nat;
-import edu.wpi.first.math.controller.PIDController;
-import edu.wpi.first.math.estimator.SwerveDrivePoseEstimator;
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.math.geometry.Translation2d;
-import edu.wpi.first.math.kinematics.*;
-import edu.wpi.first.math.system.plant.DCMotor;
-import edu.wpi.first.util.sendable.Sendable;
-import edu.wpi.first.util.sendable.SendableBuilder;
+import org.wpilib.math.linalg.MatBuilder;
+import org.wpilib.math.util.Nat;
+import org.wpilib.math.controller.PIDController;
+import org.wpilib.math.estimator.SwerveDrivePoseEstimator;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.geometry.Translation2d;
+import org.wpilib.math.kinematics.*;
+import org.wpilib.math.system.DCMotor;
+import org.wpilib.telemetry.TelemetryLoggable;
+import org.wpilib.telemetry.TelemetryTable;
 
-import edu.wpi.first.wpilibj.Alert;
-import edu.wpi.first.wpilibj.Alert.AlertType;
-import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj.Timer;
+import org.wpilib.util.Alert;
+import org.wpilib.driverstation.Alliance;
+import org.wpilib.driverstation.DriverStationErrors;
+import org.wpilib.driverstation.MatchState;
+import org.wpilib.driverstation.RobotState;
+import org.wpilib.system.Timer;
 import frc.lib.util.Dashboard;
-import edu.wpi.first.wpilibj2.command.SubsystemBase;
+import org.wpilib.command2.SubsystemBase;
 import frc.robot.constants.PathPlannerConstants;
 import frc.robot.constants.SwerveConstants;
 import frc.robot.constants.VisionConstants;
@@ -129,15 +130,16 @@ public class SwerveDrive extends SubsystemBase implements IAimDriveState {
 
     // PathPlanner availability — see configureForAutoBuilder()
     private boolean pathPlannerAvailable = false;
-    private final Alert pathPlannerAlert =
-        new Alert("PathPlanner unavailable", AlertType.kError);
+    // Static: alert ids must be unique per process, and tests build several SwerveDrives.
+    private static final Alert pathPlannerAlert =
+        new Alert("pathPlannerUnavailable", "PathPlanner unavailable", Alert.Level.HIGH);
 
     // Dashboard tunables (under Drive/...)
     private final Dashboard.TunableNumber headingKpTunable, headingKiTunable, headingKdTunable;
     private final Dashboard.TunableNumber blendAlphaTunable;
 
     // Last commanded speeds — captured in commandModules() for logging
-    private ChassisSpeeds lastCommandedSpeeds = new ChassisSpeeds();
+    private ChassisVelocities lastCommandedSpeeds = new ChassisVelocities();
 
     // ─────────────────────────────────────────────────────────────────────────
     // Pose history ring buffer — for game piece vision latency compensation
@@ -215,50 +217,6 @@ public class SwerveDrive extends SubsystemBase implements IAimDriveState {
         blendAlphaTunable = Dashboard.tunable("Drive/Blend Alpha", blendAlpha);
 
         publishGeometry();
-
-        // Add swerve module states to Elastic
-        Dashboard.log(
-            "Swerve Drive",
-            new Sendable() {
-            @Override
-            public void initSendable(SendableBuilder builder) {
-                builder.setSmartDashboardType("SwerveDrive");
-
-                builder.addDoubleProperty(
-                    "Front Left Angle", 
-                    () -> modules[0].getState().angle.getDegrees(), null);
-                builder.addDoubleProperty(
-                    "Front Left Velocity",
-                    () -> modules[0].getState().speedMetersPerSecond,
-                    null);
-
-                builder.addDoubleProperty(
-                    "Front Right Angle",
-                    () -> modules[1].getState().angle.getDegrees(),
-                    null);
-                builder.addDoubleProperty(
-                    "Front Right Velocity",
-                    () -> modules[1].getState().speedMetersPerSecond,
-                    null);
-
-                builder.addDoubleProperty(
-                    "Back Left Angle", 
-                    () -> modules[2].getState().angle.getDegrees(), null);
-                builder.addDoubleProperty(
-                    "Back Left Velocity", 
-                    () -> modules[2].getState().speedMetersPerSecond, null);
-
-                builder.addDoubleProperty(
-                    "Back Right Angle", 
-                    () -> modules[3].getState().angle.getDegrees(), null);
-                builder.addDoubleProperty(
-                    "Back Right Velocity",
-                    () -> modules[3].getState().speedMetersPerSecond,
-                    null);
-
-                builder.addDoubleProperty("Robot Angle", () -> getYaw().getDegrees(), null);
-            }
-            });
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -266,10 +224,15 @@ public class SwerveDrive extends SubsystemBase implements IAimDriveState {
     // ─────────────────────────────────────────────────────────────────────────
 
     @Override
+    public void simulationPeriodic() {
+        for (SwerveModule m : modules) m.simulationPeriodic();
+    }
+
+    @Override
     public void periodic() {
         // While disabled, keep each steer encoder in sync with its absolute encoder
         // (recovers a seed lost at boot, follows wheels turned by hand).
-        if (DriverStation.isDisabled()) {
+        if (RobotState.isDisabled()) {
             for (SwerveModule m : modules) m.syncSteerToAbsolute();
         }
 
@@ -312,9 +275,8 @@ public class SwerveDrive extends SubsystemBase implements IAimDriveState {
     public void drive(DriveInput input) {
         headingLockActive = false;
         commandedCoR = input.getCenterOfRotation();
-        ChassisSpeeds fieldRelative = ChassisSpeeds.fromFieldRelativeSpeeds(
-            input.getVxMps(), input.getVyMps(), input.getOmegaRadps(), getYaw()
-        );
+        ChassisVelocities fieldRelative = new ChassisVelocities(
+            input.getVxMps(), input.getVyMps(), input.getOmegaRadps()).toRobotRelative(getYaw());
         commandModules(fieldRelative, input.getCenterOfRotation());
     }
 
@@ -355,13 +317,12 @@ public class SwerveDrive extends SubsystemBase implements IAimDriveState {
         double desiredHeadingRad = Math.atan2(dy, dx) + Units.degToRad(offsetDegrees);
 
         double omegaCorrection = headingPID.calculate(getYaw().getRadians(), desiredHeadingRad);
-        omegaCorrection = MathUtil.clamp(omegaCorrection,
+        omegaCorrection = Math.clamp(omegaCorrection,
             -SwerveConstants.HEADING_PID_MAX_OMEGA,
              SwerveConstants.HEADING_PID_MAX_OMEGA);
 
-        ChassisSpeeds fieldRelative = ChassisSpeeds.fromFieldRelativeSpeeds(
-            input.getVxMps(), input.getVyMps(), omegaCorrection, getYaw()
-        );
+        ChassisVelocities fieldRelative = new ChassisVelocities(
+            input.getVxMps(), input.getVyMps(), omegaCorrection).toRobotRelative(getYaw());
         commandModules(fieldRelative, input.getCenterOfRotation());
 
         Dashboard.log("Drive/PointAt/Target X (ft)",     targetFeetX);
@@ -411,12 +372,12 @@ public class SwerveDrive extends SubsystemBase implements IAimDriveState {
             double desiredRad = Units.degToRad(clampedDeg);
 
             double omegaCorrection = headingPID.calculate(getYaw().getRadians(), desiredRad);
-            omegaCorrection = MathUtil.clamp(omegaCorrection,
+            omegaCorrection = Math.clamp(omegaCorrection,
                     -SwerveConstants.HEADING_PID_MAX_OMEGA,
                      SwerveConstants.HEADING_PID_MAX_OMEGA);
 
-            ChassisSpeeds fieldRelative = ChassisSpeeds.fromFieldRelativeSpeeds(
-                    input.getVxMps(), input.getVyMps(), omegaCorrection, getYaw());
+            ChassisVelocities fieldRelative = new ChassisVelocities(
+                    input.getVxMps(), input.getVyMps(), omegaCorrection).toRobotRelative(getYaw());
             commandModules(fieldRelative, input.getCenterOfRotation());
 
             Dashboard.log("Drive/HeadingBound/InBounds", false);
@@ -449,10 +410,10 @@ public class SwerveDrive extends SubsystemBase implements IAimDriveState {
      * }</pre>
      */
     public void lockWheelsX() {
-        modules[0].setDesiredState(new SwerveModuleState(0.0, Rotation2d.fromDegrees( 45.0))); // FL
-        modules[1].setDesiredState(new SwerveModuleState(0.0, Rotation2d.fromDegrees(-45.0))); // FR
-        modules[2].setDesiredState(new SwerveModuleState(0.0, Rotation2d.fromDegrees(-45.0))); // BL
-        modules[3].setDesiredState(new SwerveModuleState(0.0, Rotation2d.fromDegrees( 45.0))); // BR
+        modules[0].setDesiredState(new SwerveModuleVelocity(0.0, Rotation2d.fromDegrees( 45.0))); // FL
+        modules[1].setDesiredState(new SwerveModuleVelocity(0.0, Rotation2d.fromDegrees(-45.0))); // FR
+        modules[2].setDesiredState(new SwerveModuleVelocity(0.0, Rotation2d.fromDegrees(-45.0))); // BL
+        modules[3].setDesiredState(new SwerveModuleVelocity(0.0, Rotation2d.fromDegrees( 45.0))); // BR
     }
 
     /** Stops all modules — holds current steer angle, sets drive speed to zero */
@@ -461,7 +422,7 @@ public class SwerveDrive extends SubsystemBase implements IAimDriveState {
     }
 
     /**
-     * Commands the drivetrain using robot-relative ChassisSpeeds.
+     * Commands the drivetrain using robot-relative ChassisVelocities.
      * Called exclusively by PathPlanner via the AutoBuilder lambda — not by driver commands.
      * Unlike drive(), no field-relative yaw rotation is applied; speeds go straight to modules.
      *
@@ -469,20 +430,20 @@ public class SwerveDrive extends SubsystemBase implements IAimDriveState {
      * PathPlanner outputs robot-relative speeds directly; routing through DriveInput would
      * require a coordinate-frame roundtrip for no benefit. See CLAUDE.md.
      *
-     * @param speeds Robot-relative ChassisSpeeds from PathPlanner
+     * @param speeds Robot-relative ChassisVelocities from PathPlanner
      */
-    public void driveRobotRelative(ChassisSpeeds speeds) {
+    public void driveRobotRelative(ChassisVelocities speeds) {
         commandModules(speeds, new Translation2d());
     }
 
     /**
-     * Returns current robot-relative ChassisSpeeds derived from wheel encoder velocities.
+     * Returns current robot-relative ChassisVelocities derived from wheel encoder velocities.
      * Called exclusively by PathPlanner via the AutoBuilder lambda for its feedback loop.
      *
      * @return Robot-relative vx (m/s), vy (m/s), omega (rad/s)
      */
-    public ChassisSpeeds getRobotRelativeSpeeds() {
-        return kinematics.toChassisSpeeds(getModuleStates());
+    public ChassisVelocities getRobotRelativeSpeeds() {
+        return kinematics.toChassisVelocities(getModuleStates());
     }
 
     /**
@@ -534,8 +495,8 @@ public class SwerveDrive extends SubsystemBase implements IAimDriveState {
                                      PathPlannerConstants.ROTATION_PID_kD)
                 ),
                 robotConfig,
-                () -> DriverStation.getAlliance()
-                        .filter(a -> a == DriverStation.Alliance.Red)
+                () -> MatchState.getAlliance()
+                        .filter(a -> a == Alliance.RED)
                         .isPresent(),
                 this
             );
@@ -544,7 +505,7 @@ public class SwerveDrive extends SubsystemBase implements IAimDriveState {
             pathPlannerAvailable = false;
             pathPlannerAlert.setText("PathPlanner unavailable — pathfinding disabled: " + t);
             pathPlannerAlert.set(true);
-            DriverStation.reportError(
+            DriverStationErrors.reportError(
                 "PathPlanner failed to initialize — pathfinding disabled: " + t, false);
         }
     }
@@ -673,12 +634,13 @@ public class SwerveDrive extends SubsystemBase implements IAimDriveState {
     // Internal helpers
     // ─────────────────────────────────────────────────────────────────────────
 
-    private void commandModules(ChassisSpeeds speeds, Translation2d cor) {
+    private void commandModules(ChassisVelocities speeds, Translation2d cor) {
         lastCommandedSpeeds = speeds;
-        SwerveModuleState[] desired = kinematics.toSwerveModuleStates(speeds, cor);
-        SwerveDriveKinematics.desaturateWheelSpeeds(desired, SwerveConstants.MAX_DRIVE_SPEED_MPS);
+        SwerveModuleVelocity[] desired = kinematics.toSwerveModuleVelocities(speeds, cor);
+        // 2027: desaturate and optimize return new objects instead of mutating
+        desired = SwerveDriveKinematics.desaturateWheelVelocities(desired, SwerveConstants.MAX_DRIVE_SPEED_MPS);
         for (int i = 0; i < modules.length; i++) {
-            desired[i].optimize(modules[i].getState().angle);
+            desired[i] = desired[i].optimize(modules[i].getState().angle);
             modules[i].setDesiredState(desired[i]);
         }
     }
@@ -689,8 +651,8 @@ public class SwerveDrive extends SubsystemBase implements IAimDriveState {
         return p;
     }
 
-    private SwerveModuleState[] getModuleStates() {
-        SwerveModuleState[] s = new SwerveModuleState[modules.length];
+    private SwerveModuleVelocity[] getModuleStates() {
+        SwerveModuleVelocity[] s = new SwerveModuleVelocity[modules.length];
         for (int i = 0; i < modules.length; i++) s[i] = modules[i].getState();
         return s;
     }
@@ -700,16 +662,16 @@ public class SwerveDrive extends SubsystemBase implements IAimDriveState {
     // ─────────────────────────────────────────────────────────────────────────
 
     private DriveOdometryState computeOdometryState(double dt) {
-        ChassisSpeeds enc    = kinematics.toChassisSpeeds(getModuleStates());
-        double encVx         = enc.vxMetersPerSecond;
-        double encVy         = enc.vyMetersPerSecond;
+        ChassisVelocities enc = kinematics.toChassisVelocities(getModuleStates());
+        double encVx         = enc.vx;
+        double encVy         = enc.vy;
         double encLinVelMag  = Math.hypot(encVx, encVy);
         double encLinVelHdg  = Math.atan2(encVy, encVx);
         double encAccelVx    = (encVx - prevLinVelX) / dt;
         double encAccelVy    = (encVy - prevLinVelY) / dt;
         double encLinAccel   = (encLinVelMag - prevLinVelMag) / dt;
         double encLinAccelHdg = Math.atan2(encAccelVy, encAccelVx);
-        double encAngVel     = enc.omegaRadiansPerSecond;
+        double encAngVel     = enc.omega;
         double encAngAccel   = (encAngVel - prevAngVel) / dt;
 
         double corX   = commandedCoR.getX();
@@ -801,20 +763,21 @@ public class SwerveDrive extends SubsystemBase implements IAimDriveState {
             Units.metersToInches(s.blendedState.centerOfRotation[1]));
 
         for (SwerveModule m : modules) m.publishTelemetry();
+        Dashboard.log("Swerve Drive", swerveWidget);
 
         // ── DataLog ───────────────────────────────────────────────────────────
         RobotLogger.drivePoseX.append(pose.getX());
         RobotLogger.drivePoseY.append(pose.getY());
         RobotLogger.drivePoseHeadingDeg.append(getYaw().getDegrees());
 
-        RobotLogger.driveCommandedVx.append(lastCommandedSpeeds.vxMetersPerSecond);
-        RobotLogger.driveCommandedVy.append(lastCommandedSpeeds.vyMetersPerSecond);
-        RobotLogger.driveCommandedOmega.append(lastCommandedSpeeds.omegaRadiansPerSecond);
+        RobotLogger.driveCommandedVx.append(lastCommandedSpeeds.vx);
+        RobotLogger.driveCommandedVy.append(lastCommandedSpeeds.vy);
+        RobotLogger.driveCommandedOmega.append(lastCommandedSpeeds.omega);
 
-        ChassisSpeeds actual = getRobotRelativeSpeeds();
-        RobotLogger.driveActualVx.append(actual.vxMetersPerSecond);
-        RobotLogger.driveActualVy.append(actual.vyMetersPerSecond);
-        RobotLogger.driveActualOmega.append(actual.omegaRadiansPerSecond);
+        ChassisVelocities actual = getRobotRelativeSpeeds();
+        RobotLogger.driveActualVx.append(actual.vx);
+        RobotLogger.driveActualVy.append(actual.vy);
+        RobotLogger.driveActualOmega.append(actual.omega);
 
         RobotLogger.driveEncLinVel.append(s.encoderState.linearVelocityMagnitude);
         RobotLogger.driveEncAngVel.append(s.encoderState.angularVelocity);
@@ -828,4 +791,22 @@ public class SwerveDrive extends SubsystemBase implements IAimDriveState {
         RobotLogger.driveBlendedAngVel.append(s.blendedState.angularVelocity);
         RobotLogger.driveBlendedLinAccel.append(s.blendedState.linearAccelerationMagnitude);
     }
+
+    /// Module angles and speeds in the layout Elastic's "SwerveDrive" widget reads.
+    private final TelemetryLoggable swerveWidget = new TelemetryLoggable() {
+        private final String[] names = {"Front Left", "Front Right", "Back Left", "Back Right"};
+
+        @Override
+        public void logTo(TelemetryTable table) {
+            for (int i = 0; i < modules.length; i++) {
+                SwerveModuleVelocity state = modules[i].getState();
+                table.log(names[i] + " Angle",    state.angle.getDegrees());
+                table.log(names[i] + " Velocity", state.velocity);
+            }
+            table.log("Robot Angle", getYaw().getDegrees());
+        }
+
+        @Override
+        public String getTelemetryType() { return "SwerveDrive"; }
+    };
 }

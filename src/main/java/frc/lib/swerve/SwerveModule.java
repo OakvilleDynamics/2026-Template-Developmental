@@ -3,10 +3,10 @@ package frc.lib.swerve;
 import java.util.ArrayList;
 import java.util.List;
 
-import edu.wpi.first.math.MathUtil;
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.math.kinematics.SwerveModulePosition;
-import edu.wpi.first.math.kinematics.SwerveModuleState;
+import org.wpilib.math.util.MathUtil;
+import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.kinematics.SwerveModulePosition;
+import org.wpilib.math.kinematics.SwerveModuleVelocity;
 import frc.lib.util.Dashboard;
 
 import frc.lib.hardware.encoder.IAbsoluteEncoderIO;
@@ -60,7 +60,7 @@ public class SwerveModule implements IConfigVerifiable {
     private int steerResyncCount = 0;
 
     // ── Last commanded state (after optimize), for telemetry ─────────────────
-    private SwerveModuleState lastDesiredState = new SwerveModuleState();
+    private SwerveModuleVelocity lastDesiredState = new SwerveModuleVelocity();
 
     // ── Live PID values (read back from dashboard each loop) ──────────────────
     private double drive_kP, drive_kI, drive_kD, drive_kS, drive_kV, drive_kA;
@@ -114,12 +114,12 @@ public class SwerveModule implements IConfigVerifiable {
     // Public API
     // ─────────────────────────────────────────────────────────────────────────
 
-    public void setDesiredState(SwerveModuleState desiredState) {
+    public void setDesiredState(SwerveModuleVelocity desiredState) {
         applyDashboardPIDUpdates();
         lastDesiredState = desiredState;
 
         // Drive: convert m/s → wheel rot/s; gear ratio handled inside driveMotor
-        driveMotor.setVelocity(desiredState.speedMetersPerSecond / wheelCircumferenceM, 0.0);
+        driveMotor.setVelocity(desiredState.velocity / wheelCircumferenceM, 0.0);
 
         // Steer: azimuth rotations; Rotation2d doesn't wrap, so steerMotor handles it
         steerMotor.setPosition(desiredState.angle.getRotations(), 0.0);
@@ -142,9 +142,9 @@ public class SwerveModule implements IConfigVerifiable {
         }
     }
 
-    public SwerveModuleState getState() {
+    public SwerveModuleVelocity getState() {
         double speedMPS = driveMotor.getVelocityRps() * wheelCircumferenceM;
-        return new SwerveModuleState(speedMPS, getSteerAngle());
+        return new SwerveModuleVelocity(speedMPS, getSteerAngle());
     }
 
     public SwerveModulePosition getPosition() {
@@ -152,13 +152,19 @@ public class SwerveModule implements IConfigVerifiable {
         return new SwerveModulePosition(distanceM, getSteerAngle());
     }
 
+    /** Advance the motors' vendor simulation models. Call each loop in simulation. */
+    public void simulationPeriodic() {
+        driveMotor.simulationPeriodic();
+        steerMotor.simulationPeriodic();
+    }
+
     public void publishTelemetry() {
         Dashboard.log("Swerve/" + name + "/Angle Deg",   getSteerAngleDeg());
-        Dashboard.log("Swerve/" + name + "/Speed MPS",   getState().speedMetersPerSecond);
+        Dashboard.log("Swerve/" + name + "/Speed MPS",   getState().velocity);
         // Commanded values to compare against the measured ones above. These
         // hold the last command while disabled.
         Dashboard.log("Swerve/" + name + "/Desired Angle Deg", getDesiredSteerAngleDeg());
-        Dashboard.log("Swerve/" + name + "/Desired Speed MPS", lastDesiredState.speedMetersPerSecond);
+        Dashboard.log("Swerve/" + name + "/Desired Speed MPS", lastDesiredState.velocity);
         // Times syncSteerToAbsolute() re-seeded. A few after boot is expected;
         // a steadily climbing count while disabled means a noisy encoder or a
         // steer controller not accepting the new position.

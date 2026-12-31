@@ -7,6 +7,8 @@ import frc.lib.control.ff.IFFProvider;
 import frc.lib.hardware.motor.MotorIOConfig;
 import frc.lib.hardware.motor.MotorVendor;
 
+import org.wpilib.hardware.bus.CANPort;
+
 /**
  * Immutable configuration object for a MechanismUnit. Build one with the
  * inner Builder, then pass it to MechanismUnit.create().
@@ -319,12 +321,15 @@ public final class MechanismConfig {
     public final double homingZeroOffsetDeg;
 
     /**
-     * Expected ThriftyNova motor type (NEO, MINION, or BRUSHED).
-     * null = skip motor-type check during ConfigVerifier readback.
-     * Set this whenever using a ThriftyBot Nova so a wrong-motor-type
-     * mismatch (a known silent-failure mode) is caught at startup.
+     * Motor attached to each ThriftyBot Nova (NEO, MINION, PULSAR, or BRUSHED).
+     * Required for THRIFTYBOT_NOVA — the Nova is constructed for this motor and
+     * ConfigVerifier checks it reads back, since a wrong motor type is a known
+     * silent-failure mode. Ignored (null) for other vendors.
      */
     public final MotorIOConfig.NovaMotorType novaMotorType;
+
+    /** SystemCore CAN port every motor in this mechanism is wired to. Default CAN_S0. */
+    public final CANPort canPort;
 
     // ── CAN signals (CTRE only) ───────────────────────────────────────────────
 
@@ -375,7 +380,8 @@ public final class MechanismConfig {
             .withCurrentLimits(supplyCurrentLimitAmps, statorCurrentLimitAmps)
             .withRampRates(openLoopRampSecs, closedLoopRampSecs)
             .withCanSignals(signalUpdateHz, tempSignalUpdateHz, optimizeCanUtilization)
-            .withNovaMotorType(novaMotorType);
+            .withNovaMotorType(novaMotorType)
+            .withCanPort(canPort);
         if (index == 0) {
             b.withInverted(inverted)
              .withGains(pid)
@@ -449,6 +455,7 @@ public final class MechanismConfig {
         this.stallDetectionCycles    = b.stallDetectionCycles;
         this.homingZeroOffsetDeg     = b.homingZeroOffsetDeg;
         this.novaMotorType           = b.novaMotorType;
+        this.canPort                 = b.canPort;
         this.signalUpdateHz          = b.signalUpdateHz;
         this.tempSignalUpdateHz      = b.tempSignalUpdateHz;
         this.optimizeCanUtilization  = b.optimizeCanUtilization;
@@ -492,6 +499,7 @@ public final class MechanismConfig {
         b.stallDetectionCycles     = stallDetectionCycles;
         b.homingZeroOffsetDeg      = homingZeroOffsetDeg;
         b.novaMotorType            = novaMotorType;
+        b.canPort                  = canPort;
         b.signalUpdateHz           = signalUpdateHz;
         b.tempSignalUpdateHz       = tempSignalUpdateHz;
         b.optimizeCanUtilization   = optimizeCanUtilization;
@@ -577,6 +585,7 @@ public final class MechanismConfig {
         private int    stallDetectionCycles       = 3;
         private double homingZeroOffsetDeg        = Double.NaN;
         private MotorIOConfig.NovaMotorType novaMotorType = null;
+        private CANPort canPort                   = CANPort.CAN_S0;
         private double  signalUpdateHz            = 250.0;
         private double  tempSignalUpdateHz        = 4.0;
         private boolean optimizeCanUtilization    = false;
@@ -865,15 +874,21 @@ public final class MechanismConfig {
         }
 
         /**
-         * Declare the expected ThriftyNova motor type for startup config verification.
-         * ConfigVerifier reads back the device's stored motor type and flags a mismatch
-         * as a fault. A wrong motor type (NEO vs Minion) is a known silent-failure mode.
-         * Only needed on THRIFTYBOT_NOVA mechanisms. Defaults to null (no check).
+         * Declare the motor each ThriftyBot Nova drives. Required on THRIFTYBOT_NOVA
+         * mechanisms: the Nova is constructed for this motor, and ConfigVerifier flags
+         * a mismatch on readback. A wrong motor type (NEO vs Minion) is a known
+         * silent-failure mode. Defaults to null (other vendors).
          *
-         * @param type MotorIOConfig.NovaMotorType.NEO, MINION, or BRUSHED
+         * @param type MotorIOConfig.NovaMotorType.NEO, MINION, PULSAR, or BRUSHED
          */
         public Builder withNovaMotorType(MotorIOConfig.NovaMotorType type) {
             this.novaMotorType = type;
+            return this;
+        }
+
+        /** SystemCore CAN port all of this mechanism's motors are wired to. Default CAN_S0. */
+        public Builder withCanPort(CANPort port) {
+            this.canPort = port;
             return this;
         }
 

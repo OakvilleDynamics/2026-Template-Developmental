@@ -2,8 +2,8 @@ package frc.lib.mechanisms.shooter;
 
 import java.util.function.BooleanSupplier;
 
-import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj2.command.SubsystemBase;
+import org.wpilib.driverstation.DriverStationErrors;
+import org.wpilib.command2.SubsystemBase;
 
 import frc.lib.util.IConfigVerifiable;
 import frc.lib.util.ConfigVerifyResult;
@@ -131,6 +131,13 @@ public class ShooterMechanism extends SubsystemBase implements IConfigVerifiable
 
         // Update ready state machine
         updateReadyState();
+    }
+
+    @Override
+    public void simulationPeriodic() {
+        flywheel.simulationPeriodic();
+        if (turret != null) turret.simulationPeriodic();
+        if (hood   != null) hood.simulationPeriodic();
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -436,7 +443,7 @@ public class ShooterMechanism extends SubsystemBase implements IConfigVerifiable
                 throw new IllegalStateException(
                     "ShooterMechanism.Builder '" + name + "': withFlywheel() is required.");
             if (!holdThresholdSet)
-                DriverStation.reportWarning(
+                DriverStationErrors.reportWarning(
                     "[ShooterMechanism] '" + name + "': withFlywheelHoldThresholdRpm() was not "
                     + "called. Hold threshold defaults to 0 RPM — isReady() will drop to false "
                     + "any time flywheel velocity is below its setpoint.", false);

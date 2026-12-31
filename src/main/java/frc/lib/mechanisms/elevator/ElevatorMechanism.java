@@ -2,8 +2,8 @@ package frc.lib.mechanisms.elevator;
 
 import java.util.function.Supplier;
 
-import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj2.command.SubsystemBase;
+import org.wpilib.driverstation.DriverStationErrors;
+import org.wpilib.command2.SubsystemBase;
 
 import frc.lib.swerve.DriveOdometryState;
 import frc.lib.util.IConfigVerifiable;
@@ -192,6 +192,12 @@ public class ElevatorMechanism extends SubsystemBase implements IConfigVerifiabl
         if (pivot != null) pivot.setPosition(pivotSetpointDeg);
 
         updateReadyState();
+    }
+
+    @Override
+    public void simulationPeriodic() {
+        elevator.simulationPeriodic();
+        if (pivot != null) pivot.simulationPeriodic();
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -649,7 +655,7 @@ public class ElevatorMechanism extends SubsystemBase implements IConfigVerifiabl
                     "ElevatorMechanism.Builder '" + name + "': withPivot() and "
                     + "withExternalAngleSupplier() are mutually exclusive.");
             if (!holdThresholdSet)
-                DriverStation.reportWarning(
+                DriverStationErrors.reportWarning(
                     "[ElevatorMechanism] '" + name + "': withElevatorHoldThresholdIn() was not "
                     + "called. Hold threshold defaults to 0 in — isReady() will drop to false "
                     + "any time elevator position is below setpoint.", false);

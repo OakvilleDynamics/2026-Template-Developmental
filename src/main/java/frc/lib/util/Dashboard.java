@@ -1,31 +1,37 @@
 package frc.lib.util;
 
-import edu.wpi.first.util.sendable.Sendable;
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
+import java.util.HashMap;
+import java.util.Map;
 
-/**
- * The one place robot and lib code talk to the dashboard. Every caller uses
- * Dashboard.log() for values to view and Dashboard.tunable()/toggle() for values
- * an operator edits live — never the WPILib dashboard API directly.
- *
- * <p>This is the WPILib 2026 implementation, on SmartDashboard (NetworkTables
- * /SmartDashboard/&lt;key>). The WPILib 2027 branch has the same API implemented
- * on Telemetry and Tunables, so moving between years changes only this file.
- * It is also the place to add policy later — e.g. limiting what is published
- * during a match.
- *
- * <h2>Usage</h2>
- *
- * <pre>{@code
- * Dashboard.log("Drive/Heading (deg)", headingDeg);        // view only
- *
- * Dashboard.TunableNumber kP = Dashboard.tunable("Arm/PID/kP", 0.5);  // once
- * double p = kP.get();                                      // every loop
- * }</pre>
- *
- * <p>Create each tunable once (constructor / init), not every loop. Creating one
- * publishes its default, overwriting whatever the dashboard currently shows.
- */
+import org.wpilib.telemetry.Telemetry;
+import org.wpilib.telemetry.TelemetryLoggable;
+import org.wpilib.tunable.TunableBoolean;
+import org.wpilib.tunable.TunableDouble;
+import org.wpilib.tunable.Tunables;
+
+/// The one place robot and lib code talk to the dashboard. Every caller uses
+/// `Dashboard.log()` for values to view and `Dashboard.tunable()` / `toggle()`
+/// for values an operator edits live — never the WPILib dashboard API directly.
+///
+/// This is the WPILib 2027 implementation: view-only values go to Telemetry
+/// (NetworkTables `/Telemetry/<key>`) and live-editable values to Tunables
+/// (`/Tunables/<key>`). SmartDashboard is removed in 2027. The WPILib 2026
+/// branch has the same API implemented on SmartDashboard, so moving between
+/// years changes only this file. It is also the place to add policy later —
+/// e.g. limiting what is published during a match.
+///
+/// ## Usage
+///
+/// ```java
+/// Dashboard.log("Drive/Heading (deg)", headingDeg);        // view only
+///
+/// Dashboard.TunableNumber kP = Dashboard.tunable("Arm/PID/kP", 0.5);  // once
+/// double p = kP.get();                                      // every loop
+/// ```
+///
+/// Create each tunable once (constructor / init), not every loop. Asking for a
+/// key that already exists returns the existing tunable, keeping its current
+/// value — Tunables allows only one registration per key.
 public final class Dashboard {
 
     private Dashboard() {}
@@ -34,52 +40,52 @@ public final class Dashboard {
     // View-only values
     // ─────────────────────────────────────────────────────────────────────────
 
-    public static void log(String key, double value)  { SmartDashboard.putNumber(key, value); }
-    public static void log(String key, boolean value) { SmartDashboard.putBoolean(key, value); }
-    public static void log(String key, String value)  { SmartDashboard.putString(key, value); }
-    public static void log(String key, Sendable value) { SmartDashboard.putData(key, value); }
+    public static void log(String key, double value)  { Telemetry.log(key, value); }
+    public static void log(String key, boolean value) { Telemetry.log(key, value); }
+    public static void log(String key, String value)  { Telemetry.log(key, value); }
+
+    /// Publish a structured value (e.g. a dashboard widget) under `key`.
+    /// Telemetry is a snapshot, so call this every loop, not once.
+    public static void log(String key, TelemetryLoggable value) { Telemetry.log(key, value); }
 
     // ─────────────────────────────────────────────────────────────────────────
     // Live-editable values
     // ─────────────────────────────────────────────────────────────────────────
 
+    private static final Map<String, TunableNumber> numbers = new HashMap<>();
+    private static final Map<String, TunableToggle> toggles = new HashMap<>();
+
     /** Publish a number the operator can edit live, starting at {@code defaultValue}. */
     public static TunableNumber tunable(String key, double defaultValue) {
-        return new TunableNumber(key, defaultValue);
+        return numbers.computeIfAbsent(key, k -> new TunableNumber(k, defaultValue));
     }
 
     /** Publish a boolean the operator can toggle live (e.g. a dashboard button). */
     public static TunableToggle toggle(String key, boolean defaultValue) {
-        return new TunableToggle(key, defaultValue);
+        return toggles.computeIfAbsent(key, k -> new TunableToggle(k, defaultValue));
     }
 
     /** A live-editable number. get() returns the dashboard's current value. */
     public static final class TunableNumber {
-        private final String key;
-        private final double defaultValue;
+        private final TunableDouble tunable;
 
         private TunableNumber(String key, double defaultValue) {
-            this.key          = key;
-            this.defaultValue = defaultValue;
-            SmartDashboard.putNumber(key, defaultValue);
+            tunable = Tunables.addDouble(key, defaultValue);
         }
 
-        public double get()           { return SmartDashboard.getNumber(key, defaultValue); }
-        public void   set(double v)   { SmartDashboard.putNumber(key, v); }
+        public double get()           { return tunable.get(); }
+        public void   set(double v)   { tunable.set(v); }
     }
 
     /** A live-editable boolean. get() returns the dashboard's current value. */
     public static final class TunableToggle {
-        private final String  key;
-        private final boolean defaultValue;
+        private final TunableBoolean tunable;
 
         private TunableToggle(String key, boolean defaultValue) {
-            this.key          = key;
-            this.defaultValue = defaultValue;
-            SmartDashboard.putBoolean(key, defaultValue);
+            tunable = Tunables.addBoolean(key, defaultValue);
         }
 
-        public boolean get()          { return SmartDashboard.getBoolean(key, defaultValue); }
-        public void    set(boolean v) { SmartDashboard.putBoolean(key, v); }
+        public boolean get()          { return tunable.get(); }
+        public void    set(boolean v) { tunable.set(v); }
     }
 }

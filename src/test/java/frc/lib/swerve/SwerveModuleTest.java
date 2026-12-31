@@ -12,11 +12,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-import edu.wpi.first.hal.HAL;
-import edu.wpi.first.math.MathUtil;
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.math.kinematics.SwerveModulePosition;
-import edu.wpi.first.math.kinematics.SwerveModuleState;
+import org.wpilib.hardware.hal.HAL;
+import org.wpilib.math.util.MathUtil;
+import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.kinematics.SwerveModulePosition;
+import org.wpilib.math.kinematics.SwerveModuleVelocity;
 
 import frc.lib.hardware.encoder.FakeAbsoluteEncoderIO;
 import frc.lib.hardware.motor.FakeMotorIO;
@@ -46,7 +46,7 @@ class SwerveModuleTest {
 
     @BeforeAll
     static void initHal() {
-        assertTrue(HAL.initialize(500, 0));
+        assertTrue(HAL.initialize());
     }
 
     /** A module on fakes, with the fakes exposed so tests can drive and inspect them. */
@@ -67,12 +67,13 @@ class SwerveModuleTest {
 
         /** Simulates an operator editing a gain on the dashboard. */
         void editGain(String gain, double value) {
-            Dashboard.tunable("Swerve/" + name + "/PID/" + gain, value);
+            // Returns the module's existing tunable for this key
+            Dashboard.tunable("Swerve/" + name + "/PID/" + gain, value).set(value);
         }
     }
 
-    private static SwerveModuleState state(double speedMps, double angleDeg) {
-        return new SwerveModuleState(speedMps, Rotation2d.fromDegrees(angleDeg));
+    private static SwerveModuleVelocity state(double speedMps, double angleDeg) {
+        return new SwerveModuleVelocity(speedMps, Rotation2d.fromDegrees(angleDeg));
     }
 
     /**
@@ -90,7 +91,7 @@ class SwerveModuleTest {
     void constructorZeroesTheDriveEncoder() {
         Rig rig = new Rig(0.0);
         assertEquals(0.0, rig.drive.lastEncoderReset, EPS);
-        assertEquals(0.0, rig.module.getPosition().distanceMeters, EPS);
+        assertEquals(0.0, rig.module.getPosition().distance, EPS);
     }
 
     @ParameterizedTest
@@ -163,9 +164,9 @@ class SwerveModuleTest {
         rig.drive.velocityRps = -2.5;
         rig.steer.positionRot = 0.25;
 
-        SwerveModuleState measured = rig.module.getState();
+        SwerveModuleVelocity measured = rig.module.getState();
 
-        assertEquals(-2.5 * WHEEL_CIRCUMFERENCE_M, measured.speedMetersPerSecond, EPS);
+        assertEquals(-2.5 * WHEEL_CIRCUMFERENCE_M, measured.velocity, EPS);
         assertEquals(90.0, measured.angle.getDegrees(), 1e-6);
     }
 
@@ -177,7 +178,7 @@ class SwerveModuleTest {
 
         SwerveModulePosition measured = rig.module.getPosition();
 
-        assertEquals(3.0 * WHEEL_CIRCUMFERENCE_M, measured.distanceMeters, EPS);
+        assertEquals(3.0 * WHEEL_CIRCUMFERENCE_M, measured.distance, EPS);
         assertEquals(-45.0, measured.angle.getDegrees(), 1e-6);
     }
 

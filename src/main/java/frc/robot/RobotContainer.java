@@ -1,11 +1,11 @@
 package frc.robot;
 
-import edu.wpi.first.apriltag.AprilTagFields;
-import edu.wpi.first.wpilibj.Joystick;
-import edu.wpi.first.wpilibj.XboxController;
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.Commands;
-import edu.wpi.first.wpilibj2.command.button.JoystickButton;
+import org.wpilib.fields.Fields;
+import org.wpilib.driverstation.Joystick;
+import org.wpilib.driverstation.XboxController;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.Commands;
+import org.wpilib.command2.button.JoystickButton;
 
 import frc.robot.constants.CANIDs;
 import frc.robot.constants.PortIDs;
@@ -54,12 +54,12 @@ public class RobotContainer {
      * Propagates everywhere through the constructor chain.
      *
      * <ul>
-     *   <li><b>2026 REBUILT</b>: AprilTagFields.kDefaultField (update when constant published)</li>
-     *   <li><b>2025 Reefscape</b>: AprilTagFields.k2025Reefscape</li>
-     *   <li><b>2024 Crescendo</b>: AprilTagFields.k2024Crescendo</li>
+     *   <li><b>2026 REBUILT</b>: Fields.DEFAULT_FIELD (FRC_2026_REBUILT_WELDED or _ANDY_MARK)</li>
+     *   <li><b>2025 Reefscape</b>: Fields.FRC_2025_REEFSCAPE_WELDED</li>
+     *   <li><b>2024 Crescendo</b>: Fields.FRC_2024_CRESCENDO</li>
      * </ul>
      */
-    private static final AprilTagFields GAME_YEAR_FIELD = AprilTagFields.kDefaultField;
+    private static final Fields GAME_YEAR_FIELD = Fields.DEFAULT_FIELD;
 
     //==========================================================================
     // Robot geometry — all in INCHES
@@ -196,7 +196,7 @@ public class RobotContainer {
 
         drive = new SwerveDrive(
             new SwerveModule[]{ flModule, frModule, blModule, brModule },
-            new CTREPigeon2Gyro(CANIDs.PIGEON2),
+            new CTREPigeon2Gyro(CANIDs.PIGEON2, CANIDs.CAN_PORT),
             WHEEL_BASE_IN, FRAME_IN, BUMPER_IN, WHEEL_DIAM_IN, HEADING_PID
         );
 
@@ -261,6 +261,7 @@ public class RobotContainer {
         IMotorIO driveMotor = IMotorIO.create(SwerveHardware
             .driveMotorConfig(SwerveConstants.DRIVE_MOTOR_TYPE, driveCanId, driveInverted,
                               drivePID, SwerveConstants.DRIVE_GEAR_RATIO)
+            .withCanPort(CANIDs.CAN_PORT)
             .withCanSignals(SwerveConstants.SIGNAL_UPDATE_HZ, SwerveConstants.SIGNAL_UPDATE_HZ_TEMP,
                             SwerveConstants.OPTIMIZE_CAN_UTILIZATION)
             .build());
@@ -269,6 +270,7 @@ public class RobotContainer {
             .steerMotorConfig(SwerveConstants.STEER_MOTOR_TYPE, steerCanId,
                               SwerveConstants.STEER_MOTOR_INVERTED,
                               steerPID, SwerveConstants.STEER_GEAR_RATIO)
+            .withCanPort(CANIDs.CAN_PORT)
             .withCanSignals(SwerveConstants.SIGNAL_UPDATE_HZ, SwerveConstants.SIGNAL_UPDATE_HZ_TEMP,
                             SwerveConstants.OPTIMIZE_CAN_UTILIZATION)
             .build());
@@ -293,7 +295,7 @@ public class RobotContainer {
 
         if (driverInputs instanceof XboxInputs xbox) {
             // TODO: add the rest of the Xbox button bindings.
-            new JoystickButton(xbox.controller(), XboxController.Button.kStart.value)
+            new JoystickButton(xbox.controller(), XboxController.Button.MENU.value)
                 .onTrue(zeroHeading);
             return;
         }

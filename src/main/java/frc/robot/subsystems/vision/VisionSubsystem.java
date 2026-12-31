@@ -1,11 +1,12 @@
 package frc.robot.subsystems.vision;
 
-import edu.wpi.first.apriltag.AprilTag;
-import edu.wpi.first.apriltag.AprilTagFields;
-import edu.wpi.first.math.geometry.Pose3d;
-import edu.wpi.first.wpilibj.DriverStation;
+import org.wpilib.fields.FieldTag;
+import org.wpilib.fields.Fields;
+import org.wpilib.math.geometry.Pose3d;
+import org.wpilib.driverstation.Alliance;
+import org.wpilib.driverstation.MatchState;
 import frc.lib.util.Dashboard;
-import edu.wpi.first.wpilibj2.command.SubsystemBase;
+import org.wpilib.command2.SubsystemBase;
 import frc.robot.constants.AprilTagIgnore;
 import frc.robot.constants.VisionConstants;
 import frc.robot.util.AprilTagFieldCal;
@@ -18,6 +19,7 @@ import org.photonvision.targeting.PhotonPipelineResult;
 import org.photonvision.targeting.PhotonTrackedTarget;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -46,6 +48,10 @@ public class VisionSubsystem extends SubsystemBase {
     private final PhotonCamera frontCamera;
     private final PhotonCamera rearCamera;
 
+    // Newest result per camera — read once per loop by latestResult()
+    private PhotonPipelineResult frontResult = new PhotonPipelineResult();
+    private PhotonPipelineResult rearResult  = new PhotonPipelineResult();
+
     // ── Pose estimators (rebuilt when calibration changes) ────────────────────
     private PhotonPoseEstimator frontEstimator;
     private PhotonPoseEstimator rearEstimator;
@@ -63,7 +69,7 @@ public class VisionSubsystem extends SubsystemBase {
     private Pose3d lastAcceptedRear  = null;
 
     // ── Alliance change detection ─────────────────────────────────────────────
-    private Optional<DriverStation.Alliance> lastKnownAlliance = Optional.empty();
+    private Optional<Alliance> lastKnownAlliance = Optional.empty();
 
     // ─────────────────────────────────────────────────────────────────────────
     // Inner record: one camera's reading of one tag
@@ -92,10 +98,10 @@ public class VisionSubsystem extends SubsystemBase {
     // ─────────────────────────────────────────────────────────────────────────
 
     /**
-     * @param gameYearField  AprilTagFields enum for current game year.
+     * @param gameYearField  Fields enum for current game year.
      *                       Set once in RobotContainer — propagates everywhere.
      */
-    public VisionSubsystem(AprilTagFields gameYearField) {
+    public VisionSubsystem(Fields gameYearField) {
         fieldCal      = new AprilTagFieldCal(gameYearField);
         healthMonitor = new VisionHealthMonitor();
 
@@ -113,7 +119,7 @@ public class VisionSubsystem extends SubsystemBase {
 
 @Override
     public void periodic() {
-        Optional<DriverStation.Alliance> currentAlliance = DriverStation.getAlliance();
+        Optional<Alliance> currentAlliance = MatchState.getAlliance();
         if (!currentAlliance.equals(lastKnownAlliance)) {
             lastKnownAlliance = currentAlliance;
             fieldCal.rebuildLayout();
@@ -122,14 +128,17 @@ public class VisionSubsystem extends SubsystemBase {
                 currentAlliance.isPresent() ? currentAlliance.get().name() : "Unknown");
         }
 
+        frontResult = latestResult(frontCamera, frontResult);
+        rearResult  = latestResult(rearCamera,  rearResult);
+
         frontPose = processCamera(
-            frontCamera, frontEstimator,
+            frontResult, frontEstimator,
             VisionConstants.FRONT_CAMERA_NAME, lastAcceptedFront
         );
         if (frontPose.isValid) lastAcceptedFront = frontPose.pose;
 
         rearPose = processCamera(
-            rearCamera, rearEstimator,
+            rearResult, rearEstimator,
             VisionConstants.REAR_CAMERA_NAME, lastAcceptedRear
         );
         if (rearPose.isValid) lastAcceptedRear = rearPose.pose;
@@ -224,7 +233,7 @@ public class VisionSubsystem extends SubsystemBase {
     public void clearTagOffset(int tagId)  { fieldCal.clearTagOffset(tagId); }
     public void clearAllOffsets()           { fieldCal.clearAllOffsets(); }
 
-    public Map<Integer, edu.wpi.first.math.geometry.Transform3d> getTagOffsets() {
+    public Map<Integer, org.wpilib.math.geometry.Transform3d> getTagOffsets() {
         return fieldCal.getTagOffsets();
     }
 
@@ -265,13 +274,21 @@ public class VisionSubsystem extends SubsystemBase {
     // Internal — camera processing
     // ─────────────────────────────────────────────────────────────────────────
 
+    /**
+     * The newest pipeline result from {@code camera}, or {@code previous} when no
+     * new frame arrived this loop — what getLatestResult() returned before it was
+     * deprecated. Call once per camera per loop: getAllUnreadResults() consumes.
+     */
+    static PhotonPipelineResult latestResult(PhotonCamera camera, PhotonPipelineResult previous) {
+        List<PhotonPipelineResult> unread = camera.getAllUnreadResults();
+        return unread.isEmpty() ? previous : unread.get(unread.size() - 1);
+    }
+
     private RobotPoseEstimate processCamera(
-            PhotonCamera camera,
+            PhotonPipelineResult result,
             PhotonPoseEstimator estimator,
             String name,
             Pose3d lastAccepted) {
-
-        PhotonPipelineResult result = camera.getLatestResult();
 
         if (!result.hasTargets()) {
             Dashboard.log("Vision/" + name + "/Has Target", false);
@@ -326,11 +343,8 @@ public class VisionSubsystem extends SubsystemBase {
     // ─────────────────────────────────────────────────────────────────────────
 
     private void updateTagReadings() {
-        PhotonPipelineResult frontResult = frontCamera.getLatestResult();
-        PhotonPipelineResult rearResult  = rearCamera.getLatestResult();
-
-        for (AprilTag tag : fieldCal.getAllBaseTags()) {
-            int tagId = tag.ID;
+        for (FieldTag tag : fieldCal.getAllBaseTags()) {
+            int tagId = tag.getID();
             Optional<Pose3d> baseline = fieldCal.getBaselineTagPose(tagId);
             if (baseline.isEmpty()) continue;
 
