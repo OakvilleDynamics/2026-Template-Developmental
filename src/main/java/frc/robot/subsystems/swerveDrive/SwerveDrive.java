@@ -244,6 +244,7 @@ public class SwerveDrive extends SubsystemBase implements IAimDriveState {
         double dt  = Math.max(now - prevTimestamp, 1e-4);
         prevTimestamp = now;
 
+        blendAlpha = blendAlphaTunable.get();   // before the blend, so a change applies this loop
         currentState = computeOdometryState(dt);
 
         // Live-tune heading PID from dashboard
@@ -253,8 +254,6 @@ public class SwerveDrive extends SubsystemBase implements IAimDriveState {
         if (kP != headingPID.getP() || kI != headingPID.getI() || kD != headingPID.getD()) {
             headingPID.setPID(kP, kI, kD);
         }
-
-        blendAlpha = blendAlphaTunable.get();
 
         Dashboard.log("Drive/HeadingLock Active", headingLockActive);
         headingLockActive = false; // reset; drivePointAt() sets it if called this loop
