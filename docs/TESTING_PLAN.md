@@ -217,12 +217,12 @@ message. Check both on the robot.
 
 #### `MotorModels`
 
-**Status:** Done, apart from the manual Pulsar check · **Test:**
+**Status:** Done · **Test:**
 `lib/hardware/motor/MotorModelsTest` (12 tests) · **Bug:** [B11](#bugs-found), fixed
 
 - [x] Stall torque, stall current, free speed, free current match published values (B11)
 - [x] NEO is V1.1 with REV's measured values; NEO 2.0 is a separate `NEO_2` (Q7)
-- [ ] Pulsar 775 checked against ThriftyBot's own page (it blocked the lookup; ReCalc agrees)
+- [x] Pulsar 775 checked by hand against ThriftyBot's product page (2026-12-30)
 - [x] `kT`, `kE` and resistance follow from the specs
 - [x] `kT` and `kE` agree within 25% for every motor (catches mistyped or mixed-up rows)
 

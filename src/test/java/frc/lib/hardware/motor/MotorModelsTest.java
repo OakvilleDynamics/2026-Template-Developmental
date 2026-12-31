@@ -25,7 +25,7 @@ import frc.lib.hardware.motor.MotorModels.MotorModel;
 /// - NEO (V1.1): REV product page, the "empirical" values
 /// - NEO 2.0: REV product page and docs, "theoretical" stall values (no measured ones published)
 /// - NEO 550, NEO Vortex: REV product pages
-/// - Pulsar 775: ReCalc only; ThriftyBot's own page could not be read
+/// - Pulsar 775: ThriftyBot product page (checked by hand)
 class MotorModelsTest {
 
     private static final double EPS = 1e-12;
