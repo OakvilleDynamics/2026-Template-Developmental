@@ -18,10 +18,10 @@ import frc.lib.swerve.SwerveModule;
 import frc.lib.testing.HalExtension;
 import frc.lib.util.RobotLogger;
 import frc.robot.constants.SwerveConstants;
-import edu.wpi.first.math.geometry.Translation2d;
-import edu.wpi.first.util.datalog.DataLogWriter;
-import edu.wpi.first.wpilibj.Timer;
-import edu.wpi.first.wpilibj.simulation.SimHooks;
+import org.wpilib.math.geometry.Translation2d;
+import org.wpilib.datalog.DataLogWriter;
+import org.wpilib.system.Timer;
+import org.wpilib.simulation.SimHooks;
 
 /**
  * DriveOdometryState frames: velocity and acceleration headings are documented as

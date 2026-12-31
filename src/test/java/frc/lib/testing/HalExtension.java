@@ -3,7 +3,7 @@ package frc.lib.testing;
 import org.junit.jupiter.api.extension.BeforeAllCallback;
 import org.junit.jupiter.api.extension.ExtensionContext;
 
-import edu.wpi.first.hal.HAL;
+import org.wpilib.hardware.hal.HAL;
 
 /**
  * Starts the WPILib HAL in simulation before a test class runs.
@@ -32,7 +32,7 @@ public final class HalExtension implements BeforeAllCallback {
     /** Starts the HAL if it isn't running yet. Safe to call more than once. */
     public static synchronized void initialize() {
         if (initialized) return;
-        if (!HAL.initialize(500, 0)) {
+        if (!HAL.initialize()) {
             throw new IllegalStateException("HAL.initialize() failed: WPILib sim natives not loaded");
         }
         initialized = true;

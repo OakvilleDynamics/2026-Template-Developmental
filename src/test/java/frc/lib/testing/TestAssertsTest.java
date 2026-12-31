@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import org.junit.jupiter.api.Test;
 import org.opentest4j.AssertionFailedError;
 
-import edu.wpi.first.math.geometry.Rotation2d;
+import org.wpilib.math.geometry.Rotation2d;
 
 /**
  * A test helper that passes when it shouldn't hides bugs in every test that uses it, so the
@@ -48,6 +48,6 @@ class TestAssertsTest {
     void rotationOverloadUsesTheSameRule() {
         assertRotationEquals(Rotation2d.fromDegrees(180.0), Rotation2d.fromDegrees(-180.0), 1e-9);
         assertThrows(AssertionFailedError.class,
-                () -> assertRotationEquals(Rotation2d.kZero, Rotation2d.k180deg, 1.0));
+                () -> assertRotationEquals(Rotation2d.ZERO, Rotation2d.k180deg, 1.0));
     }
 }
