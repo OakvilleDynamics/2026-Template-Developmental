@@ -2,8 +2,8 @@ package frc.lib.swerve;
 
 import java.util.Optional;
 
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Rotation2d;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Rotation2d;
 
 /**
  * Fixed-size ring buffer of timestamped robot poses, for looking up where the robot was when
