@@ -10,9 +10,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
-import edu.wpi.first.hal.simulation.SimDeviceDataJNI;
-import edu.wpi.first.wpilibj.simulation.AnalogInputSim;
-import edu.wpi.first.wpilibj.simulation.RoboRioSim;
+import org.wpilib.hardware.hal.simulation.SimDeviceDataJNI;
+import org.wpilib.simulation.AnalogInputSim;
+import org.wpilib.simulation.RoboRioSim;
 
 import frc.lib.testing.HalExtension;
 
@@ -22,7 +22,7 @@ import frc.lib.testing.HalExtension;
  * <p>This encoder seeds every swerve steer motor at power-on, so an offset, wrap, or
  * inversion error here points a wheel the wrong way before the robot moves.
  *
- * <p>The encoder is ratiometric to the roboRIO 5 V rail: one turn spans 0 V to the rail
+ * <p>The encoder is ratiometric to the SystemCore 3.3 V rail: one turn spans 0 V to the rail
  * voltage. Tests set the pin voltage with {@link AnalogInputSim} and the rail with
  * {@link RoboRioSim}.
  *
@@ -35,7 +35,7 @@ class ThriftyAnalogEncoderTest {
 
     private static final double EPS = 1e-9;
     private static final int PORT = 0;
-    private static final double RAIL_V = 5.0;
+    private static final double RAIL_V = 3.3;
 
     /** Name prefix of the sim device WPILib's AnalogEncoder creates. */
     private static final String ENCODER_SIM_DEVICE = "AnalogEncoder";
@@ -56,7 +56,7 @@ class ThriftyAnalogEncoderTest {
     @BeforeEach
     void resetRail() {
         RoboRioSim.resetData();
-        RoboRioSim.setUserVoltage5V(RAIL_V);
+        RoboRioSim.setUserVoltage3V3(RAIL_V);
     }
 
     @AfterEach
@@ -72,7 +72,7 @@ class ThriftyAnalogEncoderTest {
 
     /** Sets the pin to the voltage the encoder outputs at this raw rotation [0, 1). */
     private void setRawRotations(double rot) {
-        pin.setVoltage(rot * RoboRioSim.getUserVoltage5V());
+        pin.setVoltage(rot * RoboRioSim.getUserVoltage3V3());
     }
 
     @Test
@@ -118,7 +118,7 @@ class ThriftyAnalogEncoderTest {
     @Test
     void railSagDoesNotShiftTheAngle() {
         build(0.0, false);
-        RoboRioSim.setUserVoltage5V(4.75);   // rail sags 5%; the encoder's output sags with it
+        RoboRioSim.setUserVoltage3V3(0.95 * RAIL_V);   // rail sags 5%; the encoder's output sags with it
         setRawRotations(0.25);
         assertEquals(Math.PI / 2.0, encoder.getAbsoluteAngleRad(), EPS);
         assertEquals(0.25, encoder.getRawRotations(), EPS);
