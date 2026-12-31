@@ -41,7 +41,7 @@ in the same commit as the tests it describes.
 | Phase | Scope | Done / total | Status |
 |---|---|---|---|
 | 0 | Tooling | 3 / 3 | Done |
-| 1 | Pure logic and edge cases | 7 / 18 | In progress |
+| 1 | Pure logic and edge cases | 8 / 18 | In progress |
 | 2 | Mechanism and command logic (fakes) | 0 / 10 | Not started |
 | 3A | Sim objects | 0 / 8 | Not started |
 | 3B | Closed-loop sim tests | 0 / 7 | Not started |
@@ -242,8 +242,8 @@ The encoder is ratiometric to its supply rail: **3.3 V** on SystemCore (5 V on t
 
 #### `DriveOdometryState`
 
-**Status:** In progress (alpha limit cases left) · **Test:**
-`robot/subsystems/swerveDrive/SwerveDriveOdometryStateTest` (16 tests). The
+**Status:** Done · **Test:**
+`robot/subsystems/swerveDrive/SwerveDriveOdometryStateTest` (18 tests). The
 class only holds data; its values are computed in `SwerveDrive.computeOdometryState()`, so the
 tests drive a `SwerveDrive` on fakes with sim time stepped exactly 20 ms per loop.
 **Bugs:** [B6](#bugs-found), [B8](#bugs-found), [B9](#bugs-found), [B10](#bugs-found) fixed
@@ -258,8 +258,8 @@ tests drive a `SwerveDrive` on fakes with sim time stepped exactly 20 ms per loo
 - [x] Blended direction is encoder-dominant like the speed (B9)
 - [x] A source reporting zero acceleration doesn't bend the blended direction (B9)
 - [x] Blended angular rates are IMU-dominant, as documented (B10)
-- [ ] Alpha 0 → pure IMU and alpha 1 → pure encoder (linear); needs the alpha read moved before
-    the computation (it applies one loop late today)
+- [x] Alpha 1 → encoder only (linear) and IMU only (angular); alpha 0 → the reverse. A change
+    applies in the same loop (`33ce4ff`, fixed in `dd2dff2`; it was one loop late)
 
 #### `SwerveHardware`
 
@@ -722,3 +722,4 @@ Line % / branch %, from `./gradlew coverageSummary`. Add a row when a phase fini
 | 2026-12-07 | `DriveOdometryState`: 11 new tests with exact sim timing (13 pass). Found B9 (blend direction weighting, polar blending) and B10 (angular blend not IMU-dominant); fixes proposed. Pigeon named in docs. |
 | 2026-12-30 | Merged `unit-tests` into `2027-unit-tests` and ported the tests to WPILib 2027 (package names, 3.3 V encoder rail, CAN port in the config copy test, JaCoCo 0.8.14). 244 tests, 3 failing by design (B9, B10), the same as on `unit-tests`. |
 | 2026-12-30 | B9 fixed (`a50c775`: blend x/y components) and B10 fixed (`fe2b471`: IMU weighted by alpha for rotation). 244 tests passing. |
+| 2026-12-30 | `DriveOdometryState` done: blend weight limit tests, and a changed weight now applies in the same loop (`dd2dff2`). 246 tests passing. |
