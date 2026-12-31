@@ -1,20 +1,20 @@
 # FRC Team 8719 Robot Template
 
-Swerve drive robot code for FRC Team 8719: WPILib 2026 (Java 17), Phoenix 6, PhotonVision,
+Swerve drive robot code for FRC Team 8719: WPILib 2027 alpha 7 (Java 25, SystemCore), Phoenix 6, PhotonVision,
 PathPlannerLib.
 
 ## Build and test
 
-Gradle needs a Java 17 JDK. The WPILib installer includes one; point `JAVA_HOME` at it when
-running from a plain terminal. VS Code sets it already from `.vscode/settings.json`.
+Gradle needs a Java 25 JDK. The WPILib 2027 installer includes one; point `JAVA_HOME` at it when
+running from a plain terminal.
 
 ```bash
-export JAVA_HOME=~/wpilib/2026/jdk     # Windows: C:\Users\Public\wpilib\2026\jdk
+export JAVA_HOME=~/wpilib/2027_alpha7/jdk     # Windows: C:\Users\Public\wpilib\2027_alpha7\jdk
 
 ./gradlew build              # compile + run all tests
 ./gradlew test               # run all tests (also writes the coverage report)
 ./gradlew coverageSummary    # tests + per-class line/branch coverage in the terminal
-./gradlew simulateJava       # run the robot in desktop simulation
+./gradlew run                # run the robot in desktop simulation
 ./gradlew deploy             # deploy to the robot
 ```
 

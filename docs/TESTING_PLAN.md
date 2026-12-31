@@ -27,8 +27,8 @@ in the same commit as the tests it describes.
 
 | Decision | Choice |
 |---|---|
-| Branch | `unit-tests` (renamed from `swerve-unit-tests`) |
-| Where sim objects live | `src/main/java/frc/lib/sim/`, so tests **and** `./gradlew simulateJava` can use them. WPILib only, no vendor imports (`ArchitectureTest` enforces this). |
+| Branch | `2027-unit-tests` since 2026-12-30 (WPILib 2027). `unit-tests` is kept as the WPILib 2026 version |
+| Where sim objects live | `src/main/java/frc/lib/sim/`, so tests **and** `./gradlew run` can use them. WPILib only, no vendor imports (`ArchitectureTest` enforces this). |
 | Changes to production code so it can be tested (a "seam") | Allowed, each in its own commit, before the tests that use it |
 | Bug found by a test | Commit the failing test, then commit the fix separately |
 | Coverage | JaCoCo, report only, no pass/fail threshold (see [Phase 0](#phase-0--tooling)) |
@@ -75,12 +75,12 @@ Shared test helpers in `src/test/java/frc/lib/testing/` (added in Phase 0):
 ## Running the tests
 
 ```bash
-export JAVA_HOME=~/wpilib/2026/jdk
+export JAVA_HOME=~/wpilib/2027_alpha7/jdk
 ./gradlew test               # tests + HTML coverage report
 ./gradlew coverageSummary    # tests + per-class coverage table in the terminal, lowest first
 ```
 
-`JAVA_HOME` is needed from a plain terminal; VS Code sets it from `.vscode/settings.json`.
+`JAVA_HOME` is needed from a plain terminal.
 
 - Test results: `build/reports/tests/test/index.html`
 - Coverage: `build/reports/jacoco/test/html/index.html`
@@ -130,7 +130,7 @@ the 180° wrap.
 - Green means "ran", not "checked". Line 41 of `ThriftyAnalogEncoder` was B2 and would have
     shown green under any test that called it.
 - When a test fails, find out whether the test or the code is wrong before changing either.
-    Read the library source (`~/wpilib/2026/maven/**/*-sources.jar`) instead of guessing.
+    Read the library source (`~/wpilib/2027_alpha7/maven/**/*-sources.jar`) instead of guessing.
 
 ### Shared test setup
 
@@ -211,14 +211,14 @@ No hardware, no doubles. Cover the normal case first, then the edges.
 **Status:** Done · **Test:** `lib/hardware/encoder/ThriftyAnalogEncoderTest` (8 tests) ·
 Coverage 0% → 100% · **Bug:** [B2](#bugs-found), fixed
 
-The encoder is ratiometric to the **5 V** rail (not 3.3 V as first planned).
+The encoder is ratiometric to its supply rail: **3.3 V** on SystemCore (5 V on the 2026 roboRIO).
 
 - [x] Reading at the offset is exactly 0 (B2)
 - [x] Quarter turn past the offset is π/2
 - [x] Just below the offset wraps to just under 2π
 - [x] Inverted runs the other way
 - [x] Inverted at the offset is 0, not 2π (B2)
-- [x] 5 V rail sag doesn't shift the angle
+- [x] Rail sag doesn't shift the angle
 - [x] Raw rotations / volts ignore offset and inversion
 - [x] `close()` releases the port (new method, added for testing)
 
@@ -494,7 +494,7 @@ Rules for all sim objects:
     `SimDevice`) ignores its input pin and returns a separate sim value, skipping offset and
     inversion. Tests that need the robot's code path turn the device off with
     `SimDeviceDataJNI.setSimDeviceEnabled("AnalogEncoder", false)` (see
-    `ThriftyAnalogEncoderTest`). `SimAbsoluteEncoderIO` and `simulateJava` must account for this.
+    `ThriftyAnalogEncoderTest`). `SimAbsoluteEncoderIO` and the desktop simulation must account for this.
 
 - Deterministic: fixed `dt`, seeded noise, no real time
 - WPILib only, no vendor imports
@@ -639,7 +639,7 @@ The first real check that the physics-based `FF` factories produce the right vol
 - [ ] `RobotContainer` builds in sim for each `DRIVER_CONTROLLER` setting
 - [ ] Scheduler runs 500 loops (10 s) in teleop with no exceptions or loop overruns
 - [ ] A test auto (from `TODOs.md`) runs to completion; final pose within tolerance of the path end
-- [ ] Sim objects hooked into `Robot.simulationPeriodic()`, so `./gradlew simulateJava` shows moving
+- [ ] Sim objects hooked into `Robot.simulationPeriodic()`, so `./gradlew run` shows moving
     mechanisms in AdvantageScope / Elastic
 
 ---
@@ -650,7 +650,7 @@ The first real check that the physics-based `FF` factories produce the right vol
 |---|---|
 | `ExampleCommand`, `ExampleSubsystem`, `Autos` | Template stubs; test when they hold real logic |
 | `Main`, `Constants` | No logic |
-| `NovaMotor` | Waits for the ThriftyLib 2026.3.2 migration on the 2027 branch |
+| `NovaMotor` | Now on ThriftyLib 2027, which simulates the Nova; not scheduled yet |
 | `CTREMotor`, `REVMotor` | Optional, later: check their unit conversions with `TalonFXSimState` / `SparkSim` |
 | `AprilTagFieldCalTab` | Dashboard UI; covered indirectly by `AprilTagFieldCal` tests |
 
@@ -699,6 +699,7 @@ Line % / branch %, from `./gradlew coverageSummary`. Add a row when a phase fini
 | 2026-12-07 | `2017ff2` | 223 (3 failing, B5) | 57% / 45% | 7% / 1% | 38% / 32% |
 | 2026-12-07 | `b038bad` | 226 | 56% / 45% | 7% / 1% | 38% / 32% |
 | 2026-12-07 | `ef650bf` | 232 | 59% / 46% | 14% / 4% | 42% / 33% |
+| 2026-12-30 | `190a37d` (WPILib 2027) | 244 (3 failing, B9 and B10) | 59% / 45% | 13% / 4% | 42% / 33% |
 
 ---
 
@@ -719,3 +720,4 @@ Line % / branch %, from `./gradlew coverageSummary`. Add a row when a phase fini
 | 2026-12-07 | B6 fixed (odometry velocity/acceleration now field-relative; `RobotLogger.init(DataLog)` seam so `SwerveDrive.periodic()` runs in tests). B7 fixed (pivot offset documented in the WPILib frame, constants converted, convention test). Found B8 (acceleration magnitude sign). 232 tests passing. |
 | 2026-12-07 | B8 fixed (acceleration magnitude is now the vector size; heading carries direction). 233 tests passing. |
 | 2026-12-07 | `DriveOdometryState`: 11 new tests with exact sim timing (13 pass). Found B9 (blend direction weighting, polar blending) and B10 (angular blend not IMU-dominant); fixes proposed. Pigeon named in docs. |
+| 2026-12-30 | Merged `unit-tests` into `2027-unit-tests` and ported the tests to WPILib 2027 (package names, 3.3 V encoder rail, CAN port in the config copy test, JaCoCo 0.8.14). 244 tests, 3 failing by design (B9, B10), the same as on `unit-tests`. |
