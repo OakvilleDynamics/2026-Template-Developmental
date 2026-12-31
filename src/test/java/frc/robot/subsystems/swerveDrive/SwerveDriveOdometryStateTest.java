@@ -16,6 +16,7 @@ import frc.lib.swerve.DriveInput;
 import frc.lib.swerve.DriveOdometryState;
 import frc.lib.swerve.SwerveModule;
 import frc.lib.testing.HalExtension;
+import frc.lib.util.Dashboard;
 import frc.lib.util.RobotLogger;
 import frc.robot.constants.SwerveConstants;
 import org.wpilib.math.geometry.Translation2d;
@@ -34,7 +35,7 @@ import org.wpilib.simulation.SimHooks;
  *
  * <p>Sim time is paused and stepped exactly one loop (20 ms) per {@code step()}, so rates
  * (acceleration, CoR velocity) have exact expected values. The blend weight is the default
- * {@link SwerveConstants#ODOMETRY_BLEND_ALPHA}.
+ * {@link SwerveConstants#ODOMETRY_BLEND_ALPHA} unless a test sets it.
  */
 @ExtendWith(HalExtension.class)
 class SwerveDriveOdometryStateTest {
@@ -63,6 +64,16 @@ class SwerveDriveOdometryStateTest {
     @AfterEach
     void resumeSimTime() {
         SimHooks.resumeTiming();
+    }
+
+    @AfterEach
+    void restoreDefaultAlpha() {
+        setAlpha(ALPHA);   // the tunable is shared by every SwerveDrive in this JVM
+    }
+
+    /** Sets the blend weight the way an operator does, from the dashboard. */
+    private static void setAlpha(double alpha) {
+        Dashboard.tunable("Drive/Blend Alpha", ALPHA).set(alpha);
     }
 
     private static final class Rig {
@@ -292,5 +303,47 @@ class SwerveDriveOdometryStateTest {
             "blended ω should be mostly the IMU's " + s.imuState.angularVelocity
             + ", was " + s.blendedState.angularVelocity);
         assertTrue(s.blendedState.angularAcceleration > 0.5 * s.imuState.angularAcceleration);
+    }
+
+    /**
+     * One loop in which the two sources disagree on everything: the wheels drive along +X
+     * without turning, the IMU accelerates along +Y while turning at 90°/s.
+     */
+    private static DriveOdometryState stepWithDisagreeingSources() {
+        Rig rig = new Rig(0.0);
+        rig.wheelsForward(1.0);
+        rig.gyro.accelYG = 1.0;
+        rig.gyro.yawRateDps = 90.0;
+        return rig.step();
+    }
+
+    private static void assertLinearEquals(DriveOdometryState.Bucket expected,
+                                           DriveOdometryState.Bucket actual) {
+        assertEquals(expected.linearVelocityMagnitude, actual.linearVelocityMagnitude, EPS);
+        assertEquals(expected.linearVelocityHeading, actual.linearVelocityHeading, EPS);
+        assertEquals(expected.linearAccelerationMagnitude, actual.linearAccelerationMagnitude, EPS);
+        assertEquals(expected.linearAccelerationHeading, actual.linearAccelerationHeading, EPS);
+    }
+
+    private static void assertAngularEquals(DriveOdometryState.Bucket expected,
+                                            DriveOdometryState.Bucket actual) {
+        assertEquals(expected.angularVelocity, actual.angularVelocity, EPS);
+        assertEquals(expected.angularAcceleration, actual.angularAcceleration, EPS);
+    }
+
+    @Test
+    void alphaOneUsesOnlyTheBetterSensorFromTheFirstLoop() {
+        setAlpha(1.0);
+        DriveOdometryState s = stepWithDisagreeingSources();
+        assertLinearEquals(s.encoderState, s.blendedState);
+        assertAngularEquals(s.imuState, s.blendedState);
+    }
+
+    @Test
+    void alphaZeroUsesOnlyTheOtherSensorFromTheFirstLoop() {
+        setAlpha(0.0);
+        DriveOdometryState s = stepWithDisagreeingSources();
+        assertLinearEquals(s.imuState, s.blendedState);
+        assertAngularEquals(s.encoderState, s.blendedState);
     }
 }
