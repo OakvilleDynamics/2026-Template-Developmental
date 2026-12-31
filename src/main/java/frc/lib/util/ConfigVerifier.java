@@ -83,15 +83,24 @@ public final class ConfigVerifier {
                                + registry.size() + " device group(s) registered).");
             return;
         }
+        verify(registry);
+    }
 
-        if (registry.isEmpty()) {
+    /**
+     * Verifies the given devices and publishes the results. Separate from {@link #runAll()},
+     * which skips simulation, so tests can run it on fakes.
+     *
+     * @param devices devices to verify, each asked exactly once
+     */
+    static void verify(List<IConfigVerifiable> devices) {
+        if (devices.isEmpty()) {
             Dashboard.log("ConfigVerifier/Status", "OK (no devices registered)");
             Dashboard.log("ConfigVerifier/Faults", "");
             return;
         }
 
         List<ConfigVerifyResult> allResults = new ArrayList<>();
-        for (IConfigVerifiable device : registry) {
+        for (IConfigVerifiable device : devices) {
             allResults.addAll(device.verifyConfig());
         }
 
