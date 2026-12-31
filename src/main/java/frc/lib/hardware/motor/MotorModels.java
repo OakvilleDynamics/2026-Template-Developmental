@@ -164,6 +164,17 @@ public final class MotorModels {
         "REV NEO", 2.6, 105, 5676, 1.8);
 
     /**
+     * REV NEO 2.0 (replaces the NEO V1.1).
+     * REV publishes only "theoretical" stall values for this motor, so they are not directly
+     * comparable with the measured NEO values: real stall torque is likely lower, and
+     * feed-forward computed from it may come out slightly weak.
+     * Source: https://www.revrobotics.com/rev-21-1653/
+     * Verify: stall torque 3.75 N·m, stall current 150 A, free speed 5676 RPM.
+     */
+    public static final MotorModel NEO_2 = new MotorModel(
+        "REV NEO 2.0", 3.75, 150, 5676, 1.8);
+
+    /**
      * REV NEO 550 (small/lightweight mechanisms + UltraPlanetary gearbox).
      * Permanent exception — no Nova equivalent for this weight class.
      * Source: https://www.revrobotics.com/rev-21-1651/

@@ -23,6 +23,7 @@ import frc.lib.hardware.motor.MotorModels.MotorModel;
 /// - Minion: CTR dyno values, as used by WPILib's `DCMotor.getMinion()`
 /// - Falcon 500: WPILib's `DCMotor.getFalcon500()`
 /// - NEO (V1.1): REV product page, the "empirical" values
+/// - NEO 2.0: REV product page and docs, "theoretical" stall values (no measured ones published)
 /// - NEO 550, NEO Vortex: REV product pages
 /// - Pulsar 775: ReCalc only; ThriftyBot's own page could not be read
 class MotorModelsTest {
@@ -53,6 +54,7 @@ class MotorModelsTest {
         "MINION,     3.17, 211, 7704,  2.0",
         "FALCON_500, 4.69, 257, 6380,  1.5",
         "NEO,        2.60, 105, 5676,  1.8",
+        "NEO_2,      3.75, 150, 5676,  1.8",
         "NEO_550,    0.97, 100, 11000, 1.4",
         "NEO_VORTEX, 3.60, 211, 6784,  3.6",
         "PULSAR_775, 3.10, 189, 7500,  2.7"
@@ -90,6 +92,6 @@ class MotorModelsTest {
     void namesAreUnique() {
         Set<String> names = new HashSet<>();
         for (MotorModel m : allModels()) assertTrue(names.add(m.name), m.name);
-        assertEquals(8, names.size());
+        assertEquals(9, names.size());
     }
 }
