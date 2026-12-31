@@ -151,14 +151,23 @@ public final class RobotLogger {
      */
     public static void init(DataLog dataLog) {
         if (initialized) return;
-        log = dataLog;
-
-        initDriveEntries();
-        initVisionEntries();
-        initPathfindingEntries();
+        createEntries(dataLog);
 
         initialized = true;
         Dashboard.log("Logger/Initialized", true);
+    }
+
+    /**
+     * Points every entry at the given log, replacing any earlier entries. Separate from
+     * {@link #init(DataLog)}, which only works once per program, so a test can use its own log.
+     *
+     * @param dataLog the log to create entries on
+     */
+    static void createEntries(DataLog dataLog) {
+        log = dataLog;
+        initDriveEntries();
+        initVisionEntries();
+        initPathfindingEntries();
     }
 
     // ─────────────────────────────────────────────────────────────────────────
