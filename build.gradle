@@ -90,7 +90,7 @@ test {
 // Code coverage. Report only, no pass/fail threshold.
 // HTML report: build/reports/jacoco/test/html/index.html
 jacoco {
-    toolVersion = "0.8.12"
+    toolVersion = "0.8.14"   // first release that supports Java 25
 }
 
 jacocoTestReport {
