@@ -10,14 +10,15 @@ import frc.lib.mechanisms.shooter.ShotProfile.LookupEntry;
 import frc.lib.control.MechanismConfig;
 
 /**
- * Pure-math shooting calculator — no hardware, no WPILib dependencies.
- * Testable in isolation from a standard Java main().
+ * Pure-math shooting calculator — no hardware, no WPILib dependencies, no console output.
+ * Testable in isolation from a standard Java main(). Everything worth seeing is in the
+ * returned ShooterOutput; ShooterAimController logs it through Dashboard.
  *
  * <p>Two entry points:
  *
  * <ul>
  *   <li>{@code calculateStaticShot()} — robot is fully stopped when firing</li>
- *   <li>{@code calculateOnTheMove()} — robot is moving; compensates for robot and turret motion during ball flight</li>
+ *   <li>{@code calculateOnTheMove()} — robot is moving; aims for the velocity (including rotation) the ball inherits from the shooter pivot when it leaves</li>
  * </ul>
  *
  * <p>Shot profiles (RPM, hood angle, ToF), pivot geometry and the speed warning
@@ -31,9 +32,7 @@ import frc.lib.control.MechanismConfig;
  *   <li><b>Angles</b>: degrees</li>
  *   <li><b>Linear distances</b>: feet</li>
  *   <li><b>Linear velocities</b>: ft/s</li>
- *   <li><b>Linear accels</b>: ft/s²</li>
  *   <li><b>Angular velocities</b>: deg/s</li>
- *   <li><b>Angular accelerations</b>: deg/s²</li>
  * </ul>
  *
  * <h2>Output</h2>
@@ -50,6 +49,16 @@ import frc.lib.control.MechanismConfig;
  * </ul>
  */
 public class ShooterCalculator {
+
+    /**
+     * How many feet of interpolation one foot of extrapolation counts as when choosing a hood
+     * group. Extrapolating has no measured row on the far side to bound the error. Move this
+     * into ShotProfile if tuning shows it needs to differ per robot.
+     */
+    private static final double EXTRAPOLATION_PENALTY = 2.0;
+
+    /** Hood-group scores within this many feet are a tie (guards against rounding). */
+    private static final double SCORE_TIE_TOLERANCE_FT = 1e-9;
 
     // =========================================================================
     // Constructor / instance configuration
@@ -167,6 +176,15 @@ public class ShooterCalculator {
         /** Flywheel speed (RPM). Feed to ShooterMechanism.setFlywheelRpm(). */
         public final double rpm;
 
+        /**
+         * Distance the shot was looked up at (feet): pivot to target for a static shot,
+         * pivot to the motion-compensated aim point on the move.
+         */
+        public final double distanceFt;
+
+        /** Ball time of flight used (seconds), from the table's ToF column. */
+        public final double timeOfFlightSecs;
+
         /** Which calculation path produced this output. */
         public final ShotMode shotMode;
 
@@ -188,9 +206,8 @@ public class ShooterCalculator {
 
         /**
          * Commanded turret angle relative to the robot body (degrees).
-         * 0° = turret aligned with robot forward.
-         * For OnTheMove this accounts for where the turret will have drifted by
-         * the time the ball arrives. For StaticShot equals shooterHeadingRobotDeg.
+         * 0° = turret aligned with robot forward. Relative to the robot's heading
+         * now, when the ball leaves. Equals shooterHeadingRobotDeg.
          */
         public final double turretAngleRobotDeg;
 
@@ -223,6 +240,8 @@ public class ShooterCalculator {
         public ShooterOutput(
                 double hoodAngle,
                 double rpm,
+                double distanceFt,
+                double timeOfFlightSecs,
                 ShotMode shotMode,
                 double shooterHeadingFieldDeg,
                 double shooterHeadingRobotDeg,
@@ -233,6 +252,8 @@ public class ShooterCalculator {
 
             this.hoodAngle              = hoodAngle;
             this.rpm                    = rpm;
+            this.distanceFt             = distanceFt;
+            this.timeOfFlightSecs       = timeOfFlightSecs;
             this.shotMode               = shotMode;
             this.shooterHeadingFieldDeg = shooterHeadingFieldDeg;
             this.shooterHeadingRobotDeg = shooterHeadingRobotDeg;
@@ -335,11 +356,6 @@ public class ShooterCalculator {
         double headingFieldDeg       = Math.toDegrees(Math.atan2(dy, dx));
         double headingRobotDeg       = normalizeAngleDeg(headingFieldDeg - robotHeadingDeg);
 
-        System.out.printf("[StaticShot] Pivot field pos      : (%.3f, %.3f)%n", pivotFieldX, pivotFieldY);
-        System.out.printf("[StaticShot] Distance to target   : %.3f ft%n",      distanceFt);
-        System.out.printf("[StaticShot] Heading (field)      : %.2f°%n",         headingFieldDeg);
-        System.out.printf("[StaticShot] Heading (robot)      : %.2f°%n",         headingRobotDeg);
-
         // --- 3. Lookup and interpolate ---
         InterpolationResult result = interpolate(targetType, distanceFt, warnings);
 
@@ -355,6 +371,7 @@ public class ShooterCalculator {
 
         return new ShooterOutput(
                 result.hoodAngle, result.rpm,
+                distanceFt, result.timeOfFlight,
                 ShotMode.STATIC_SHOT,
                 headingFieldDeg, headingRobotDeg,
                 turretAngleRobotDeg, turretAngleFieldDeg,
@@ -365,39 +382,33 @@ public class ShooterCalculator {
     // =========================================================================
     // Primary entry point — OnTheMove
     //
-    // All angles in degrees, distances in feet, velocities in ft/s,
-    // accelerations in ft/s², angular velocities in deg/s,
-    // angular accelerations in deg/s².
+    // The ball's path depends only on the shooter pivot's position and velocity
+    // at the moment it leaves the shooter. It keeps the pivot's velocity, so
+    // during its flight time T it drifts by v·T. Aim at the target shifted back
+    // by that drift; T depends on the distance to that aim point, so iterate.
+    // Robot motion after release (later turning or accelerating) can't affect
+    // the ball, so acceleration is not an input.
     //
-    // @param targetType            Must match a targetType key in LOOKUP_TABLE
-    // @param targetX               Field X of target (feet)
-    // @param targetY               Field Y of target (feet)
-    // @param robotX                Field X of robot center (feet)
-    // @param robotY                Field Y of robot center (feet)
-    // @param robotHeadingDeg       Robot heading (0° = field +X)
-    // @param robotLinVelX          Robot linear velocity — field X component (ft/s)
-    // @param robotLinVelY          Robot linear velocity — field Y component (ft/s)
-    // @param robotLinAccelX        Robot linear acceleration — field X component (ft/s²)
-    // @param robotLinAccelY        Robot linear acceleration — field Y component (ft/s²)
-    // @param robotAngVelDegS       Robot angular velocity (deg/s, CCW positive)
-    // @param robotAngAccelDegS2    Robot angular acceleration (deg/s², CCW positive)
-    // @param corX                  Center of rotation — robot-relative X (feet, 0 = robot center)
-    // @param corY                  Center of rotation — robot-relative Y (feet, 0 = robot center)
-    // @param turretAngleRobotDeg   Current turret angle relative to robot body (0°=fwd)
-    // @param turretAngVelDegS      Turret angular velocity (deg/s, CCW positive, robot-relative)
-    // @param turretAngAccelDegS2   Turret angular acceleration (deg/s², CCW positive, robot-relative)
+    // All angles in degrees, distances in feet, velocities in ft/s,
+    // angular velocities in deg/s.
+    //
+    // @param targetType       Must match a targetType key in profile.table
+    // @param targetX          Field X of target (feet)
+    // @param targetY          Field Y of target (feet)
+    // @param robotX           Field X of robot center (feet)
+    // @param robotY           Field Y of robot center (feet)
+    // @param robotHeadingDeg  Robot heading now (0° = field +X, CCW positive)
+    // @param robotVelX        Velocity of the robot center, field X (ft/s)
+    // @param robotVelY        Velocity of the robot center, field Y (ft/s)
+    // @param robotAngVelDegS  Robot angular velocity (deg/s, CCW positive)
     // =========================================================================
     public ShooterOutput calculateOnTheMove(
             String targetType,
-            double targetX,           double targetY,
-            double robotX,            double robotY,
+            double targetX,      double targetY,
+            double robotX,       double robotY,
             double robotHeadingDeg,
-            double robotLinVelX,      double robotLinVelY,
-            double robotLinAccelX,    double robotLinAccelY,
-            double robotAngVelDegS,   double robotAngAccelDegS2,
-            double corX,              double corY,
-            double turretAngleRobotDeg,
-            double turretAngVelDegS,  double turretAngAccelDegS2) {
+            double robotVelX,    double robotVelY,
+            double robotAngVelDegS) {
 
         Set<ShooterWarning> warnings = EnumSet.noneOf(ShooterWarning.class);
 
@@ -406,139 +417,64 @@ public class ShooterCalculator {
             return emptyOutput(ShotMode.ON_THE_MOVE, warnings);
         }
 
-        // Flag if robot speed is high enough to reduce compensation reliability
-        double robotSpeed = Math.sqrt(robotLinVelX * robotLinVelX + robotLinVelY * robotLinVelY);
+        // --- Robot speed warning ---
+        double robotSpeed = Math.sqrt(robotVelX * robotVelX + robotVelY * robotVelY);
         if (robotSpeed > profile.robotSpeedWarningFtS) {
             warnings.add(ShooterWarning.ROBOT_SPEED_TOO_HIGH);
         }
 
-        // --- 1. Current pivot field position ---
-        double[] pivotField  = pivotToFieldFrame(robotX, robotY, robotHeadingDeg);
-        double pivotFieldX   = pivotField[0];
-        double pivotFieldY   = pivotField[1];
+        // --- 1. Pivot position and velocity at release (field frame) ---
+        // Rigid body: v_pivot = v_center + ω × (pivot − center); in 2-D, ω × r = ω·(−r_y, r_x).
+        // The robot velocity is the center's, so it already includes any rotation about an
+        // off-center point; only the pivot's own offset from the center is added here.
+        double[] pivot     = pivotToFieldFrame(robotX, robotY, robotHeadingDeg);
+        double   pivotX    = pivot[0];
+        double   pivotY    = pivot[1];
+        double   omegaRadS = Math.toRadians(robotAngVelDegS);
+        double   pivotVelX = robotVelX - omegaRadS * (pivotY - robotY);
+        double   pivotVelY = robotVelY + omegaRadS * (pivotX - robotX);
 
-        // --- 2. Initial distance estimate using current pivot position ---
-        double dxNow         = targetX - pivotFieldX;
-        double dyNow         = targetY - pivotFieldY;
-        double distanceNow   = Math.sqrt(dxNow * dxNow + dyNow * dyNow);
-
-        // --- 3. Iterative ToF refinement ---
-        // Seed with ToF from the table at the current distance, then refine
-        // by projecting the pivot position forward by dt and recomputing distance.
-        double estimatedToF      = lookupToF(targetType, distanceNow);
-        double compensatedDistFt = distanceNow;
-        double projPivotX        = pivotFieldX;
-        double projPivotY        = pivotFieldY;
-        double projRobotHeadDeg  = robotHeadingDeg;
-        boolean converged        = false;
-
+        // --- 2. Aim point and time of flight ---
+        // Seed with the ToF to the target itself, then refine until ToF changes by less than
+        // one control loop period.
+        double tof       = lookupToF(targetType,
+                Math.hypot(targetX - pivotX, targetY - pivotY));
+        boolean converged = false;
         for (int i = 0; i < maxFlightTimeIterations; i++) {
-            double dt = estimatedToF;
-
-            // Project robot heading at t+dt (constant-acceleration rotational kinematics)
-            projRobotHeadDeg = normalizeAngleDeg(
-                    robotHeadingDeg
-                    + robotAngVelDegS    * dt
-                    + 0.5 * robotAngAccelDegS2 * dt * dt);
-
-            // Project robot center position at t+dt using both linear and
-            // rotational motion about the provided center of rotation.
-            //
-            // Step A: linear displacement from robot center
-            double linearDispX = robotLinVelX * dt + 0.5 * robotLinAccelX * dt * dt;
-            double linearDispY = robotLinVelY * dt + 0.5 * robotLinAccelY * dt * dt;
-
-            // Step B: rotational displacement of robot center about the CoR.
-            // corX/corY are robot-relative — convert to field frame first.
-            double corHeadingRad = Math.toRadians(robotHeadingDeg);
-            double corFieldX     = robotX + corX * Math.cos(corHeadingRad)
-                                          - corY * Math.sin(corHeadingRad);
-            double corFieldY     = robotY + corX * Math.sin(corHeadingRad)
-                                          + corY * Math.cos(corHeadingRad);
-
-            double robotAngDispDeg = robotAngVelDegS * dt
-                                   + 0.5 * robotAngAccelDegS2 * dt * dt;
-            double robotAngDispRad = Math.toRadians(robotAngDispDeg);
-
-            // Rotate robot center about the field-frame CoR
-            double rX = robotX - corFieldX;
-            double rY = robotY - corFieldY;
-            double projRobotX = corFieldX
-                    + rX * Math.cos(robotAngDispRad) - rY * Math.sin(robotAngDispRad)
-                    + linearDispX;
-            double projRobotY = corFieldY
-                    + rX * Math.sin(robotAngDispRad) + rY * Math.cos(robotAngDispRad)
-                    + linearDispY;
-
-            // Project pivot to field frame using projected robot pose
-            double[] projPivot = pivotToFieldFrame(projRobotX, projRobotY, projRobotHeadDeg);
-            projPivotX = projPivot[0];
-            projPivotY = projPivot[1];
-
-            // Compensated distance from projected pivot to target
-            double dxComp = targetX - projPivotX;
-            double dyComp = targetY - projPivotY;
-            compensatedDistFt = Math.sqrt(dxComp * dxComp + dyComp * dyComp);
-
-            // Look up refined ToF at compensated distance
-            double newToF = lookupToF(targetType, compensatedDistFt);
-
-            // Converged if ToF changed by less than one control loop period
-            if (Math.abs(newToF - estimatedToF) < (1.0 / controlLoopHz)) {
-                estimatedToF = newToF;
-                converged    = true;
+            double aimX   = targetX - pivotVelX * tof;
+            double aimY   = targetY - pivotVelY * tof;
+            double newToF = lookupToF(targetType, Math.hypot(aimX - pivotX, aimY - pivotY));
+            boolean settled = Math.abs(newToF - tof) < (1.0 / controlLoopHz);
+            tof = newToF;
+            if (settled) {
+                converged = true;
                 break;
             }
-
-            estimatedToF = newToF;
         }
-
         if (!converged) {
             warnings.add(ShooterWarning.FLIGHT_TIME_DID_NOT_CONVERGE);
         }
 
-        // --- 4. Project turret aim direction at t+dt ---
-        double turretAngDispDeg   = turretAngVelDegS    * estimatedToF
-                                  + 0.5 * turretAngAccelDegS2 * estimatedToF * estimatedToF;
-        double projTurretRobotDeg = normalizeAngleDeg(turretAngleRobotDeg + turretAngDispDeg);
-        // projTurretFieldDeg is not used downstream but kept for potential telemetry
-        @SuppressWarnings("unused")
-        double projTurretFieldDeg = normalizeAngleDeg(projRobotHeadDeg + projTurretRobotDeg);
+        double aimX       = targetX - pivotVelX * tof;
+        double aimY       = targetY - pivotVelY * tof;
+        double distanceFt = Math.hypot(aimX - pivotX, aimY - pivotY);
 
-        // --- 5. Required aim heading at t+dt ---
-        double dxComp              = targetX - projPivotX;
-        double dyComp              = targetY - projPivotY;
-        double aimHeadingFieldDeg  = Math.toDegrees(Math.atan2(dyComp, dxComp));
-        double aimHeadingRobotDeg  = normalizeAngleDeg(aimHeadingFieldDeg - projRobotHeadDeg);
+        // --- 3. Headings at release: the turret fires relative to the heading now ---
+        double aimHeadingFieldDeg = Math.toDegrees(Math.atan2(aimY - pivotY, aimX - pivotX));
+        double aimHeadingRobotDeg = normalizeAngleDeg(aimHeadingFieldDeg - robotHeadingDeg);
 
-        // --- 6. Commanded turret angle ---
-        double cmdTurretRobotDeg = normalizeAngleDeg(aimHeadingRobotDeg);
-        double cmdTurretFieldDeg = normalizeAngleDeg(projRobotHeadDeg + cmdTurretRobotDeg);
+        checkTurretLimits(aimHeadingRobotDeg, warnings);
 
-        checkTurretLimits(cmdTurretRobotDeg, warnings);
-
-        // --- 7. Lookup and interpolate RPM and hood angle ---
-        InterpolationResult result = interpolate(targetType, compensatedDistFt, warnings);
-
-        System.out.printf("[OnTheMove] Current pivot pos         : (%.3f, %.3f)%n", pivotFieldX,   pivotFieldY);
-        System.out.printf("[OnTheMove] Projected pivot pos       : (%.3f, %.3f)%n", projPivotX,    projPivotY);
-        System.out.printf("[OnTheMove] Compensated distance      : %.3f ft%n",      compensatedDistFt);
-        System.out.printf("[OnTheMove] Estimated ToF             : %.4f s%n",        estimatedToF);
-        System.out.printf("[OnTheMove] Converged                 : %b%n",            converged);
-        System.out.printf("[OnTheMove] Aim heading (field)       : %.2f°%n",         aimHeadingFieldDeg);
-        System.out.printf("[OnTheMove] Aim heading (robot)       : %.2f°%n",         aimHeadingRobotDeg);
-        System.out.printf("[OnTheMove] Cmd turret angle (robot)  : %.2f°%n",         cmdTurretRobotDeg);
-        System.out.printf("[OnTheMove] Cmd turret angle (field)  : %.2f°%n",         cmdTurretFieldDeg);
-
-        // --- 8. Robot heading bounds ---
-        double[] headingBoundsDeg = computeHeadingBounds(aimHeadingFieldDeg);
+        // --- 4. Lookup and interpolate RPM and hood angle ---
+        InterpolationResult result = interpolate(targetType, distanceFt, warnings);
 
         return new ShooterOutput(
                 result.hoodAngle, result.rpm,
+                distanceFt, tof,
                 ShotMode.ON_THE_MOVE,
                 aimHeadingFieldDeg, aimHeadingRobotDeg,
-                cmdTurretRobotDeg, cmdTurretFieldDeg,
-                headingBoundsDeg,
+                aimHeadingRobotDeg, aimHeadingFieldDeg,
+                computeHeadingBounds(aimHeadingFieldDeg),
                 warnings);
     }
 
@@ -546,8 +482,10 @@ public class ShooterCalculator {
     // Interpolation
     //
     // Filters by targetType, then by hood angle groups, interpolates RPM and
-    // ToF on distance, selects the hood angle group whose bracket midpoint is
-    // closest to the measured distance.
+    // ToF on distance, selects the hood angle group closest to measured data:
+    // distance to its nearest row, × EXTRAPOLATION_PENALTY when it must
+    // extrapolate. DISTANCE_OUT_OF_TABLE_RANGE only when no group brackets
+    // the distance.
     //
     // Exact-distance hits: use that entry's values directly. If multiple hood
     // angles share the exact distance, the lower hood angle is preferred.
@@ -592,15 +530,20 @@ public class ShooterCalculator {
                     exactMatch.timeOfFlight);
         }
 
-        // --- Bracketing interpolation ---
-        double bestAngle     = Double.NaN;
-        double bestRPM       = Double.NaN;
-        double bestToF       = Double.NaN;
-        double bestDeviation = Double.MAX_VALUE;
-        boolean outOfRange   = false;
+        // --- Choose a hood group, then interpolate (or extrapolate) along it ---
+        // Each group is scored by how far the distance is from its nearest measured row, since
+        // accuracy depends on closeness to real data. Extrapolating has no second row on the far
+        // side to bound it, so its distance counts EXTRAPOLATION_PENALTY times. Lowest score
+        // wins; ties go to an interpolating group, then to the lowest hood angle.
+        double  bestAngle        = Double.NaN;
+        double  bestRPM          = Double.NaN;
+        double  bestToF          = Double.NaN;
+        double  bestScore        = Double.POSITIVE_INFINITY;
+        boolean bestExtrapolates = true;
+        boolean anyGroupBrackets = false;
 
         for (double angle : uniqueAngles) {
-            LookupEntry[] group = getEntriesForAngle(targetType, angle);
+            LookupEntry[] group = getEntriesForAngle(targetType, angle);   // sorted by distance
             if (group.length < 2) continue;
 
             LookupEntry lower = null;
@@ -615,35 +558,47 @@ public class ShooterCalculator {
                 }
             }
 
-            // Out-of-range: extrapolate using the two nearest entries on the closest side
-            boolean thisGroupOutOfRange = false;
-            if (lower == null) {
+            boolean extrapolates;
+            double  score;
+            if (lower == null) {               // shorter than the group's shortest row
                 lower = group[0];
                 upper = group[1];
-                thisGroupOutOfRange = true;
-            } else if (upper == null) {
+                extrapolates = true;
+                score = (lower.distance - distanceFt) * EXTRAPOLATION_PENALTY;
+            } else if (upper == null) {        // longer than the group's longest row
                 lower = group[group.length - 2];
                 upper = group[group.length - 1];
-                thisGroupOutOfRange = true;
+                extrapolates = true;
+                score = (distanceFt - upper.distance) * EXTRAPOLATION_PENALTY;
+            } else {                           // bracketed (exact matches returned above)
+                extrapolates = false;
+                score = Math.min(distanceFt - lower.distance, upper.distance - distanceFt);
+                anyGroupBrackets = true;
             }
 
-            double t               = (distanceFt - lower.distance) / (upper.distance - lower.distance);
-            double interpolatedRPM = lower.rpm          + t * (upper.rpm          - lower.rpm);
-            double interpolatedToF = lower.timeOfFlight + t * (upper.timeOfFlight - lower.timeOfFlight);
-
-            double midpoint  = (lower.distance + upper.distance) / 2.0;
-            double deviation = Math.abs(distanceFt - midpoint);
-
-            if (deviation < bestDeviation) {
-                bestDeviation = deviation;
-                bestAngle     = angle;
-                bestRPM       = interpolatedRPM;
-                bestToF       = interpolatedToF;
-                outOfRange    = thisGroupOutOfRange;
+            if (!isBetterGroup(score, extrapolates, angle, bestScore, bestExtrapolates, bestAngle)) {
+                continue;
             }
+
+            double t = (distanceFt - lower.distance) / (upper.distance - lower.distance);
+            bestAngle        = angle;
+            bestRPM          = lower.rpm          + t * (upper.rpm          - lower.rpm);
+            bestToF          = lower.timeOfFlight + t * (upper.timeOfFlight - lower.timeOfFlight);
+            bestScore        = score;
+            bestExtrapolates = extrapolates;
         }
 
-        if (outOfRange) {
+        // No hood group has two rows to interpolate between (e.g. a one-row table early in
+        // the season): hold the nearest row's values rather than return NaN.
+        if (Double.isNaN(bestAngle)) {
+            LookupEntry nearest = nearestEntry(targetType, distanceFt);
+            warnings.add(ShooterWarning.DISTANCE_OUT_OF_TABLE_RANGE);
+            return new InterpolationResult(nearest.hoodAngle, nearest.rpm, nearest.timeOfFlight);
+        }
+
+        // Out of range only when no group covers the distance. A short extrapolation chosen
+        // over a wide bracket is still inside the table.
+        if (!anyGroupBrackets) {
             warnings.add(ShooterWarning.DISTANCE_OUT_OF_TABLE_RANGE);
         }
 
@@ -667,12 +622,24 @@ public class ShooterCalculator {
     //   turretAngle_robot = aimFieldDeg - robotHeadingDeg
     //   Solving for robotHeadingDeg within [softMin, softMax]:
     //     robotHeadingDeg ∈ [aimFieldDeg - softMax, aimFieldDeg - softMin]
+    //
+    // A turret that can face every direction (a soft limit disabled with NaN, or a soft range
+    // of 360° or more) allows every robot heading: [-180°, 180°].
     // =========================================================================
     private double[] computeHeadingBounds(double aimHeadingFieldDeg) {
+        if (turretCanFaceEveryDirection()) {
+            return new double[] { -180.0, 180.0 };
+        }
         return new double[] {
             normalizeAngleDeg(aimHeadingFieldDeg - turretSoftLimitMaxDeg),
             normalizeAngleDeg(aimHeadingFieldDeg - turretSoftLimitMinDeg)
         };
+    }
+
+    /** True when the turret's soft limits don't restrict its direction at all. */
+    private boolean turretCanFaceEveryDirection() {
+        return Double.isNaN(turretSoftLimitMinDeg) || Double.isNaN(turretSoftLimitMaxDeg)
+            || turretSoftLimitMaxDeg - turretSoftLimitMinDeg >= 360.0;
     }
 
     // =========================================================================
@@ -684,6 +651,32 @@ public class ShooterCalculator {
             if (e.targetType.equals(targetType)) return true;
         }
         return false;
+    }
+
+    /**
+     * Whether a hood group beats the best so far: lower score; on a tie, an interpolating group
+     * over an extrapolating one, then the lower hood angle (so table order never decides).
+     */
+    private static boolean isBetterGroup(double score, boolean extrapolates, double hoodAngle,
+                                         double bestScore, boolean bestExtrapolates,
+                                         double bestHoodAngle) {
+        if (score < bestScore - SCORE_TIE_TOLERANCE_FT) return true;
+        if (score > bestScore + SCORE_TIE_TOLERANCE_FT) return false;
+        if (extrapolates != bestExtrapolates)            return !extrapolates;
+        return hoodAngle < bestHoodAngle;
+    }
+
+    /** Row of {@code targetType} closest in distance; ties go to the lowest hood angle. */
+    private LookupEntry nearestEntry(String targetType, double distanceFt) {
+        LookupEntry best = null;
+        for (LookupEntry e : profile.table) {
+            if (!e.targetType.equals(targetType)) continue;
+            if (best == null) { best = e; continue; }
+            double d = Math.abs(e.distance - distanceFt);
+            double bestD = Math.abs(best.distance - distanceFt);
+            if (d < bestD || (d == bestD && e.hoodAngle < best.hoodAngle)) best = e;
+        }
+        return best;   // non-null: callers check targetTypeExists() first
     }
 
     private double[] getUniqueHoodAngles(String targetType) {
@@ -750,7 +743,7 @@ public class ShooterCalculator {
      * Used when a fatal input error prevents calculation.
      */
     private static ShooterOutput emptyOutput(ShotMode mode, Set<ShooterWarning> warnings) {
-        return new ShooterOutput(0, 0, mode, 0, 0, 0, 0,
+        return new ShooterOutput(0, 0, 0, 0, mode, 0, 0, 0, 0,
                 new double[]{0, 0}, warnings);
     }
 

@@ -23,8 +23,9 @@ import frc.lib.mechanisms.shooter.ShotProfile.LookupEntry;
  * <p>Columns: targetType | rpm | hoodAngle | distance (ft) | xExitVel (ft/s) | ToF (s)
  * ToF column: populate with measured values — 0.0 is a placeholder.
  *
- * <p>Multiple hood angle groups per target type are supported. The interpolator
- * picks the group whose bracket midpoint best matches the actual distance.
+ * <p>Multiple hood angle groups per target type are supported (a group = all rows for one
+ * target at one hood angle). The calculator picks the group closest to measured data: distance
+ * to the group's nearest row, counted double when the group would have to extrapolate.
  *
  * <h2>Turret limits</h2>
  *
@@ -53,18 +54,19 @@ public final class ShooterConstants {
     // Shooter Pivot Geometry
     //
     // Position of the shooter pivot (and turret center of rotation) in the
-    // robot-local frame, in INCHES.
-    //   +X = right of robot center
-    //   +Y = forward of robot center
+    // robot-local frame, in INCHES. WPILib robot frame, same as the drivetrain,
+    // the center of rotation and the camera transforms:
+    //   +X = forward of robot center
+    //   +Y = left of robot center
     //
     // All LOOKUP_TABLE distances are measured from this point.
     // This point is fixed in the robot frame; turret rotation only changes aim
     // direction — it does not translate the pivot.
     // =========================================================================
-    /** Shooter pivot X offset from robot center (inches, right positive). */
-    public static final double PIVOT_OFFSET_X_IN =  6.0;   // TODO: measure actual position
+    /** Shooter pivot X offset from robot center (inches, forward positive). */
+    public static final double PIVOT_OFFSET_X_IN = -6.0;   // TODO: measure actual position
 
-    /** Shooter pivot Y offset from robot center (inches, forward positive). */
+    /** Shooter pivot Y offset from robot center (inches, left positive). */
     public static final double PIVOT_OFFSET_Y_IN = -6.0;   // TODO: measure actual position
 
     // =========================================================================

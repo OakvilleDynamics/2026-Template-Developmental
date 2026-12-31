@@ -34,6 +34,7 @@ import frc.lib.hardware.gyro.IGyroIO;
 import frc.lib.mechanisms.shooter.IAimDriveState;
 import frc.lib.swerve.DriveInput;
 import frc.lib.swerve.DriveOdometryState;
+import frc.lib.swerve.PoseHistory;
 import frc.lib.swerve.SwerveModule;
 import frc.lib.util.Units;
 
@@ -118,7 +119,7 @@ public class SwerveDrive extends SubsystemBase implements IAimDriveState {
     private volatile DriveOdometryState currentState = DriveOdometryState.zero();
 
     // Derivative tracking
-    private double prevLinVelMag = 0, prevLinVelX = 0, prevLinVelY = 0;
+    private double prevLinVelX = 0, prevLinVelY = 0;
     private double prevAngVel    = 0, prevImuAngVel = 0;
     private double prevCorX = 0, prevCorY = 0;
     private double prevCorVelX = 0, prevCorVelY = 0;
@@ -144,12 +145,11 @@ public class SwerveDrive extends SubsystemBase implements IAimDriveState {
     // ─────────────────────────────────────────────────────────────────────────
     // Pose history ring buffer — for game piece vision latency compensation
     // ─────────────────────────────────────────────────────────────────────────
-    // At 50 Hz, 4 entries covers ~80 ms — enough for typical PhotonVision
-    // ML detection pipeline latency (20–60 ms).
-    private static final int POSE_HISTORY_SIZE     = 4;
-    private final Pose2d[]   poseHistory           = new Pose2d[POSE_HISTORY_SIZE];
-    private final double[]   poseHistoryTimestamps = new double[POSE_HISTORY_SIZE];
-    private int              poseHistoryHead       = 0;
+    // At 50 Hz, N entries span (N − 1) × 20 ms from oldest to newest: 10 entries = 180 ms,
+    // which covers PhotonVision ML detection latency (20–60 ms) with margin for slow frames
+    // and loop jitter. Older frames fall back to the oldest entry without interpolating.
+    private static final int  POSE_HISTORY_SIZE = 10;
+    private final PoseHistory poseHistory       = new PoseHistory(POSE_HISTORY_SIZE);
 
     // ─────────────────────────────────────────────────────────────────────────
     // Constructor
@@ -240,9 +240,7 @@ public class SwerveDrive extends SubsystemBase implements IAimDriveState {
 
         // Write latest estimated pose into the ring buffer for getPoseAtTime()
         double now = Timer.getTimestamp();
-        poseHistory[poseHistoryHead]           = poseEstimator.getEstimatedPosition();
-        poseHistoryTimestamps[poseHistoryHead] = now;
-        poseHistoryHead = (poseHistoryHead + 1) % POSE_HISTORY_SIZE;
+        poseHistory.add(poseEstimator.getEstimatedPosition(), now);
         double dt  = Math.max(now - prevTimestamp, 1e-4);
         prevTimestamp = now;
 
@@ -550,7 +548,7 @@ public class SwerveDrive extends SubsystemBase implements IAimDriveState {
      *
      * <p>Linearly interpolates between the two ring-buffer entries that bracket the
      * requested timestamp. Falls back to the chronologically nearest stored entry
-     * if the timestamp is outside the buffered window (~80 ms at 50 Hz).
+     * if the timestamp is outside the buffered window (180 ms at 50 Hz).
      *
      * <p>Used by GamePieceVisionSubsystem to back-project game piece detections to
      * field coordinates at the exact moment the camera frame was captured.
@@ -559,45 +557,7 @@ public class SwerveDrive extends SubsystemBase implements IAimDriveState {
      * @return  Robot Pose2d at that time, or nearest available if out of window
      */
     public Pose2d getPoseAtTime(double timestampSecs) {
-        // Find how many entries are populated (null check)
-        int filled = 0;
-        for (Pose2d p : poseHistory) { if (p != null) filled++; }
-        if (filled == 0) return getPose();   // buffer not yet populated
-
-        // Collect valid entries in chronological order
-        // Ring buffer reads: start from the oldest entry = current head (next write slot)
-        Pose2d  bestPose  = null;
-        double  bestDelta = Double.MAX_VALUE;
-        Pose2d  prevPose  = null;
-        double  prevTs    = 0;
-
-        for (int i = 0; i < POSE_HISTORY_SIZE; i++) {
-            int idx = (poseHistoryHead + i) % POSE_HISTORY_SIZE;
-            Pose2d p = poseHistory[idx];
-            double t = poseHistoryTimestamps[idx];
-            if (p == null) { prevPose = null; continue; }
-
-            // Check if this entry and the previous bracket the requested timestamp
-            if (prevPose != null && prevTs <= timestampSecs && t >= timestampSecs) {
-                double span = t - prevTs;
-                double frac = (span > 1e-6) ? (timestampSecs - prevTs) / span : 0.0;
-                double x = prevPose.getX()                 + frac * (p.getX()                 - prevPose.getX());
-                double y = prevPose.getY()                 + frac * (p.getY()                 - prevPose.getY());
-                double h = prevPose.getRotation().getRadians()
-                           + frac * (p.getRotation().getRadians() - prevPose.getRotation().getRadians());
-                return new Pose2d(x, y, new Rotation2d(h));
-            }
-
-            // Track nearest entry in case we need to fall back
-            double delta = Math.abs(t - timestampSecs);
-            if (delta < bestDelta) { bestDelta = delta; bestPose = p; }
-
-            prevPose = p;
-            prevTs   = t;
-        }
-
-        // Timestamp outside window — return nearest stored entry
-        return bestPose != null ? bestPose : getPose();
+        return poseHistory.getPoseAtTime(timestampSecs).orElseGet(this::getPose);
     }
     public boolean   isPointedAtTarget()   { return headingPID.atSetpoint(); }
     public boolean   isHeadingLockActive() { return headingLockActive; }
@@ -662,14 +622,21 @@ public class SwerveDrive extends SubsystemBase implements IAimDriveState {
     // ─────────────────────────────────────────────────────────────────────────
 
     private DriveOdometryState computeOdometryState(double dt) {
+        // The wheels and the Pigeon measure along the robot's own axes; DriveOdometryState
+        // headings are field-relative, so rotate both by the yaw first (B6). prevLinVelX/Y
+        // are kept in the field frame, so acceleration includes turning while moving.
+        Rotation2d yaw       = getYaw();
         ChassisVelocities enc = kinematics.toChassisVelocities(getModuleStates());
-        double encVx         = enc.vx;
-        double encVy         = enc.vy;
+        Translation2d encVel = new Translation2d(enc.vx, enc.vy)
+                                   .rotateBy(yaw);
+        double encVx         = encVel.getX();
+        double encVy         = encVel.getY();
         double encLinVelMag  = Math.hypot(encVx, encVy);
         double encLinVelHdg  = Math.atan2(encVy, encVx);
         double encAccelVx    = (encVx - prevLinVelX) / dt;
         double encAccelVy    = (encVy - prevLinVelY) / dt;
-        double encLinAccel   = (encLinVelMag - prevLinVelMag) / dt;
+        // Magnitude of the acceleration vector (≥ 0); its heading carries the direction (B8).
+        double encLinAccel   = Math.hypot(encAccelVx, encAccelVy);
         double encLinAccelHdg = Math.atan2(encAccelVy, encAccelVx);
         double encAngVel     = enc.omega;
         double encAngAccel   = (encAngVel - prevAngVel) / dt;
@@ -690,8 +657,10 @@ public class SwerveDrive extends SubsystemBase implements IAimDriveState {
         // IGyroIO: yaw rate in deg/s, acceleration in g
         double imuAngVelRad   = Math.toRadians(gyro.getYawRateDps());
         double imuAngAccel    = (imuAngVelRad - prevImuAngVel) / dt;
-        double imuAxMs2       = gyro.getAccelXG() * 9.81;
-        double imuAyMs2       = gyro.getAccelYG() * 9.81;
+        Translation2d imuAcc  = new Translation2d(gyro.getAccelXG() * 9.81, gyro.getAccelYG() * 9.81)
+                                    .rotateBy(yaw);
+        double imuAxMs2       = imuAcc.getX();
+        double imuAyMs2       = imuAcc.getY();
         double imuLinAccelMag = Math.hypot(imuAxMs2, imuAyMs2);
         double imuLinAccelHdg = Math.atan2(imuAyMs2, imuAxMs2);
         double imuLinVelX     = prevLinVelX + imuAxMs2 * dt;
@@ -716,7 +685,7 @@ public class SwerveDrive extends SubsystemBase implements IAimDriveState {
             new double[]{corX, corY}, new double[]{corVx, corVy}, new double[]{corAx, corAy}
         );
 
-        prevLinVelMag = encLinVelMag; prevLinVelX = encVx; prevLinVelY = encVy;
+        prevLinVelX = encVx; prevLinVelY = encVy;
         prevAngVel    = encAngVel;    prevImuAngVel = imuAngVelRad;
         prevCorX = corX; prevCorY = corY; prevCorVelX = corVx; prevCorVelY = corVy;
 

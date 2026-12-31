@@ -4,6 +4,7 @@ import org.wpilib.command2.SubsystemBase;
 
 import frc.lib.swerve.DriveOdometryState;
 import frc.lib.mechanisms.shooter.ShooterCalculator.ShooterOutput;
+import frc.lib.util.Dashboard;
 import frc.lib.util.Units;
 
 /**
@@ -213,6 +214,9 @@ public class ShooterAimController extends SubsystemBase {
 
     private ShooterAimOutput lastResult = ShooterAimOutput.idle();
 
+    /** Dashboard key prefix for the shot solution (see logResult). */
+    private static final String DASH_PREFIX = "ShooterAim/";
+
     // =========================================================================
     // Constructor
     // =========================================================================
@@ -321,6 +325,7 @@ public class ShooterAimController extends SubsystemBase {
         if (activeMode == AimMode.IDLE || targetType.isEmpty()) {
             driveCmd.clearAimMode();
             lastResult = ShooterAimOutput.idle();
+            Dashboard.log(DASH_PREFIX + "Mode", AimMode.IDLE.name());
             return;
         }
 
@@ -340,35 +345,10 @@ public class ShooterAimController extends SubsystemBase {
         double linVelY_fps = Units.mpsToFtps(
                 b.linearVelocityMagnitude * Math.sin(b.linearVelocityHeading));
 
-        // Linear acceleration: same decomposition
-        double linAccX_fps2 = Units.mps2ToFtps2(
-                b.linearAccelerationMagnitude * Math.cos(b.linearAccelerationHeading));
-        double linAccY_fps2 = Units.mps2ToFtps2(
-                b.linearAccelerationMagnitude * Math.sin(b.linearAccelerationHeading));
+        // Angular velocity: rad/s → deg/s
+        double angVel_degs = Units.radToDeg(b.angularVelocity);
 
-        // Angular velocity and acceleration: rad/s → deg/s
-        double angVel_degs   = Units.radToDeg(b.angularVelocity);
-        double angAccel_degs2 = Units.radToDeg(b.angularAcceleration);
-
-        // Center of rotation: meters → feet
-        double corX_ft = Units.metersToFeet(b.centerOfRotation[0]);
-        double corY_ft = Units.metersToFeet(b.centerOfRotation[1]);
-
-        // --- 3. Determine turret state ---
-        double turretAngleDeg  = 0.0;
-        double turretVelDegS   = 0.0;
-        double turretAccDegS2  = 0.0;
-
-        if (turretMode == TurretMode.PHYSICAL_TURRET) {
-            turretAngleDeg = shooter.getTurretPositionDeg();
-            // Convert RPS → deg/s (1 RPS = 360 deg/s)
-            turretVelDegS  = shooter.getTurretVelocityRps() * 360.0;
-            // Acceleration not currently exposed by ShooterMechanism — use 0
-            turretAccDegS2 = 0.0;
-        }
-        // SWERVE_AS_TURRET: all turret inputs stay at 0 — robot heading IS the aim direction
-
-        // --- 4. Call ShooterCalculator ---
+        // --- 3. Call ShooterCalculator ---
         ShooterOutput result;
         if (activeMode == AimMode.STATIC_SHOT) {
             result = calc.calculateStaticShot(
@@ -383,14 +363,10 @@ public class ShooterAimController extends SubsystemBase {
                     robotX_ft,      robotY_ft,
                     robotHdgDeg,
                     linVelX_fps,    linVelY_fps,
-                    linAccX_fps2,   linAccY_fps2,
-                    angVel_degs,    angAccel_degs2,
-                    corX_ft,        corY_ft,
-                    turretAngleDeg,
-                    turretVelDegS,  turretAccDegS2);
+                    angVel_degs);
         }
 
-        // --- 5. Push setpoints to ShooterMechanism ---
+        // --- 4. Push setpoints to ShooterMechanism ---
         shooter.setFlywheelRpm(result.rpm);
         shooter.setHoodDeg(result.hoodAngle);
         if (turretMode == TurretMode.PHYSICAL_TURRET) {
@@ -404,18 +380,37 @@ public class ShooterAimController extends SubsystemBase {
             shooter.setTurretDeg(turretCmd);
         }
 
-        // --- 6. Determine whether heading change is needed ---
+        // --- 5. Determine whether heading change is needed ---
         boolean headingInBounds = result.isHeadingInBounds(robotHdgDeg);
 
-        // --- 7. Set drive mode ---
+        // --- 6. Set drive mode ---
         applyDriveMode(result, headingInBounds);
 
-        // --- 8. Cache result ---
+        // --- 7. Cache result ---
         lastResult = new ShooterAimOutput(
                 result,
                 !headingInBounds,
                 shooter.isReady(),
                 activeMode);
+
+        logResult(result, headingInBounds);
+    }
+
+    /** Publishes the latest shot solution through Dashboard (never the console: this runs every loop). */
+    private void logResult(ShooterOutput result, boolean headingInBounds) {
+        Dashboard.log(DASH_PREFIX + "Mode",            activeMode.name());
+        Dashboard.log(DASH_PREFIX + "Target",          targetType);
+        Dashboard.log(DASH_PREFIX + "Distance_ft",     result.distanceFt);
+        Dashboard.log(DASH_PREFIX + "TimeOfFlight_s",  result.timeOfFlightSecs);
+        Dashboard.log(DASH_PREFIX + "ToFConverged",
+                !result.warnings.contains(ShooterCalculator.ShooterWarning.FLIGHT_TIME_DID_NOT_CONVERGE));
+        Dashboard.log(DASH_PREFIX + "RPM",             result.rpm);
+        Dashboard.log(DASH_PREFIX + "Hood_deg",        result.hoodAngle);
+        Dashboard.log(DASH_PREFIX + "AimField_deg",    result.shooterHeadingFieldDeg);
+        Dashboard.log(DASH_PREFIX + "TurretCmd_deg",   result.turretAngleRobotDeg);
+        Dashboard.log(DASH_PREFIX + "HeadingInBounds", headingInBounds);
+        Dashboard.log(DASH_PREFIX + "Warnings",
+                result.warnings.isEmpty() ? "none" : result.warnings.toString());
     }
 
     // =========================================================================

@@ -204,10 +204,17 @@ public final class MotorIOConfig {
             return this;
         }
 
-        /** Motor rotations per mechanism shaft rotation. */
+        /**
+         * Motor rotations per mechanism shaft rotation.
+         *
+         * @param ratio finite and &gt; 0
+         * @return this builder
+         */
         public Builder withGearRatio(double ratio) {
-            if (ratio <= 0.0)
-                throw new IllegalArgumentException("MotorIOConfig: gearRatio must be > 0, got " + ratio);
+            // Written as !(ratio > 0) so NaN is rejected too (NaN <= 0 is false)
+            if (!(ratio > 0.0) || Double.isInfinite(ratio))
+                throw new IllegalArgumentException(
+                    "MotorIOConfig: gearRatio must be finite and > 0, got " + ratio);
             this.gearRatio = ratio;
             return this;
         }
@@ -230,8 +237,19 @@ public final class MotorIOConfig {
                              gains.length == 6 ? gains[5] : 0.0);
         }
 
-        /** Soft limits in mechanism shaft rotations. Double.NaN leaves a side disabled. */
+        /**
+         * Soft limits in mechanism shaft rotations. Double.NaN leaves a side disabled.
+         *
+         * @param reverseRot lower bound, or NaN; must be below {@code forwardRot} when both are set
+         * @param forwardRot upper bound, or NaN
+         * @return this builder
+         */
         public Builder withSoftLimits(double reverseRot, double forwardRot) {
+            // NaN compares false, so a disabled side never trips this
+            if (reverseRot >= forwardRot)
+                throw new IllegalArgumentException(String.format(
+                    "MotorIOConfig: reverse soft limit (%.4f rot) must be below forward (%.4f rot)",
+                    reverseRot, forwardRot));
             this.softLimitReverseRot = reverseRot;
             this.softLimitForwardRot = forwardRot;
             return this;

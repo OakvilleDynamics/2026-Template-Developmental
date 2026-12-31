@@ -1,6 +1,5 @@
 package frc.lib.hardware.encoder;
 
-import org.wpilib.math.util.MathUtil;
 import org.wpilib.hardware.rotation.AnalogEncoder;
 import org.wpilib.hardware.discrete.AnalogInput;
 import org.wpilib.system.RobotController;
@@ -18,7 +17,7 @@ import org.wpilib.system.RobotController;
  * rotations (fullRange = 1); the offset is the raw rotation reading when the
  * module points in its zero direction.
  */
-public class ThriftyAnalogEncoder implements IAbsoluteEncoderIO {
+public class ThriftyAnalogEncoder implements IAbsoluteEncoderIO, AutoCloseable {
 
     private final AnalogInput   input;
     private final AnalogEncoder encoder;
@@ -37,8 +36,10 @@ public class ThriftyAnalogEncoder implements IAbsoluteEncoderIO {
 
     @Override
     public double getAbsoluteAngleRad() {
-        // AnalogEncoder returns [0, 1], with exactly 1 at zero when inverted — wrap to [0, 1)
-        return MathUtil.inputModulus(encoder.get(), 0.0, 1.0) * 2.0 * Math.PI;
+        // AnalogEncoder returns (0, 1] (a whole turn reads 1, not 0); wrap to [0, 1).
+        // Not MathUtil.inputModulus: it also maps a whole turn to the top of the range.
+        double rot = encoder.get();
+        return (rot - Math.floor(rot)) * 2.0 * Math.PI;
     }
 
     /**
@@ -52,5 +53,12 @@ public class ThriftyAnalogEncoder implements IAbsoluteEncoderIO {
     /** Raw voltage for telemetry. Should span about 0 to 3.3 V over one turn. */
     public double getRawVolts() {
         return input.getVoltage();
+    }
+
+    /** Releases the analog port so it can be opened again (tests, simulation restarts). */
+    @Override
+    public void close() {
+        encoder.close();
+        input.close();
     }
 }

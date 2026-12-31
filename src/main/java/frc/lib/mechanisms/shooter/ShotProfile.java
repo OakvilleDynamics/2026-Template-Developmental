@@ -11,11 +11,14 @@ package frc.lib.mechanisms.shooter;
  *
  * <p>Columns: targetType | rpm | hoodAngle | distance (ft) | xExitVel (ft/s) | ToF (s)
  * Rows need not be sorted. Multiple hood-angle groups per target type are
- * supported; the interpolator picks the group whose bracket best fits.
+ * supported (a group = all rows for one target type at one hood angle). ShooterCalculator
+ * picks the group closest to measured data and interpolates RPM along it; it never mixes
+ * hood angles. Two rows with the same target type, hood angle and distance are rejected.
  *
  * <h2>Pivot frame</h2>
  *
- * <p>Robot-local inches: +X = right of robot center, +Y = forward of robot center.
+ * <p>Robot-local inches in the WPILib robot frame: +X = forward of robot center,
+ * +Y = left of robot center (the same frame as the drivetrain and camera transforms).
  * All table distances are measured from this point.
  */
 public final class ShotProfile {
@@ -59,9 +62,9 @@ public final class ShotProfile {
 
     /** Shot profile rows. */
     public final LookupEntry[] table;
-    /** Shooter pivot X offset from robot center (inches, right positive). */
+    /** Shooter pivot X offset from robot center (inches, forward positive). */
     public final double pivotOffsetXIn;
-    /** Shooter pivot Y offset from robot center (inches, forward positive). */
+    /** Shooter pivot Y offset from robot center (inches, left positive). */
     public final double pivotOffsetYIn;
     /** Robot speed (ft/s) above which ROBOT_SPEED_TOO_HIGH is flagged. */
     public final double robotSpeedWarningFtS;
@@ -71,9 +74,30 @@ public final class ShotProfile {
                        double robotSpeedWarningFtS) {
         if (table == null || table.length == 0)
             throw new IllegalArgumentException("ShotProfile: table must not be empty");
+        rejectDuplicateRows(table);
         this.table                = table.clone();
         this.pivotOffsetXIn       = pivotOffsetXIn;
         this.pivotOffsetYIn       = pivotOffsetYIn;
         this.robotSpeedWarningFtS = robotSpeedWarningFtS;
+    }
+
+    /**
+     * Two rows with the same target, hood angle and distance are ambiguous (which RPM is
+     * right?) and make extrapolation divide by zero. The same distance under another hood
+     * angle or target is fine.
+     */
+    private static void rejectDuplicateRows(LookupEntry[] table) {
+        for (int i = 0; i < table.length; i++) {
+            for (int j = i + 1; j < table.length; j++) {
+                LookupEntry a = table[i], b = table[j];
+                if (a.targetType.equals(b.targetType)
+                        && Double.compare(a.hoodAngle, b.hoodAngle) == 0
+                        && Double.compare(a.distance, b.distance) == 0) {
+                    throw new IllegalArgumentException(String.format(
+                        "ShotProfile: rows %d and %d are both '%s' at hood %.2f°, %.2f ft",
+                        i, j, a.targetType, a.hoodAngle, a.distance));
+                }
+            }
+        }
     }
 }

@@ -257,7 +257,7 @@ This compensates for the ~20–60ms camera pipeline latency — the robot may ha
 
 ### Pose history ring buffer
 
-`SwerveDrive` maintains a 4-entry ring buffer of (timestamp → Pose2d) snapshots, written every loop. At 50Hz this covers ~80ms — enough for typical PhotonVision ML pipeline latency. `getPoseAtTime(t)` linearly interpolates between the two bracketing entries.
+`SwerveDrive` keeps a 10-entry `PoseHistory` ring buffer of (timestamp → Pose2d) snapshots, written every loop. At 50Hz this spans 180 ms (N entries span (N − 1) × 20 ms), covering typical PhotonVision ML pipeline latency (20–60 ms) with margin. `getPoseAtTime(t)` linearly interpolates position between the two bracketing entries and takes the shorter way around for heading.
 
 This buffer is for game piece back-projection **only** — AprilTag latency compensation is already handled internally by WPILib's `SwerveDrivePoseEstimator` and does not need this buffer.
 
@@ -606,7 +606,7 @@ Pure-math ballistics calculator. No subsystem imports, no hardware access.
 
 **Shot modes:**
 - `calculateStaticShot(targetType, tx, ty, rx, ry, headingDeg)` — assumes robot is stopped; iterates for time-of-flight.
-- `calculateOnTheMove(targetType, tx, ty, robotState...)` — adds robot velocity vector to ball velocity for moving shots.
+- `calculateOnTheMove(targetType, tx, ty, rx, ry, heading, vx, vy, omega)` — the ball keeps the shooter pivot's velocity at release (robot center velocity + ω × pivot offset), so it aims at the target shifted back by velocity × ToF, iterating ToF; turret angle is relative to the current heading. Acceleration is not an input: motion after release can't affect the ball.
 
 **`ShooterOutput` fields of note:**
 - `double[] headingBoundsDeg` — `[normalize(aimFieldDeg − softMax), normalize(aimFieldDeg − softMin)]`. The window of robot headings where the turret can reach the aim direction without leaving its soft limits.
@@ -643,7 +643,7 @@ The optional `withReadyGate(BooleanSupplier gate)` builder method ANDs an extern
 
 Keeps the lookup table and geometry in a single visible place for in-season tuning:
 - `LookupEntry[]` LOOKUP_TABLE — all shot profiles (distance → RPM, hood angle, etc.)
-- `PIVOT_OFFSET_X/Y_IN` — shooter pivot position in robot frame (inches)
+- `PIVOT_OFFSET_X/Y_IN` — shooter pivot position in the WPILib robot frame (inches; +X forward, +Y left)
 - `ROBOT_SPEED_WARNING_THRESHOLD_FT_S` — OTM speed-too-high warning threshold
 
 Turret soft/hard limits are **not** in `ShooterConstants` — they live in `MechanismConfig` (passed to `ShooterMechanism`) to avoid duplication. `ShooterCalculator` reads them from `MechanismConfig` via the convenience constructor.
