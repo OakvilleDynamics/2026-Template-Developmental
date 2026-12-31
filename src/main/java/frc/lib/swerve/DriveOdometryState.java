@@ -23,13 +23,14 @@ package frc.lib.swerve;
  * <p>{@code blendedState} — complementary filter combining both sources.
  *
  * <ul>
- *   <li>Linear velocity/accel: encoder-dominant (alpha weight)</li>
- *   <li>Angular velocity/accel: IMU-dominant (1-alpha weight)</li>
+ *   <li>Linear velocity/accel: encoder weighted alpha, IMU 1 − alpha</li>
+ *   <li>Angular velocity/accel: IMU weighted alpha, encoder 1 − alpha</li>
  *   <li>Best general-purpose estimate for most use cases</li>
  * </ul>
  *
  * <p>Blend weight alpha is tunable live from the dashboard: "Drive/Blend Alpha"
- * 0.0 = pure IMU, 1.0 = pure encoder. Default: 0.7 (encoder-dominant linear)
+ * It is the trust in the better sensor for each quantity, so lowering it also lowers trust in
+ * the IMU for rotation. Default: 0.7 (encoder-dominant linear, IMU-dominant angular)
  *
  * <h2>Units</h2>
  *

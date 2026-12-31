@@ -147,9 +147,9 @@ public final class SwerveConstants {
     // ── Complementary filter blend weight ─────────────────────────────────────
     /**
      * Alpha weight for blendedState in DriveOdometryState.
-     * 0.0 = pure IMU, 1.0 = pure encoder.
-     * Linear velocity uses alpha (encoder-dominant).
-     * Angular velocity uses (1-alpha) (IMU-dominant).
+     * Trust in the better sensor for each quantity:
+     * linear velocity/accel weight the encoder by alpha and the IMU by 1 − alpha;
+     * angular velocity/accel weight the IMU by alpha and the encoder by 1 − alpha.
      * Tunable live from the dashboard: "Drive/Blend Alpha"
      */
     public static final double ODOMETRY_BLEND_ALPHA = 0.7;

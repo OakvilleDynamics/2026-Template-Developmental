@@ -684,8 +684,9 @@ public class SwerveDrive extends SubsystemBase implements IAimDriveState {
         DriveOdometryState.Bucket blended = new DriveOdometryState.Bucket(
             Math.hypot(blendVx, blendVy), Math.atan2(blendVy, blendVx),
             Math.hypot(blendAx, blendAy), Math.atan2(blendAy, blendAx),
-            (1-a) * imuAngVelRad + a * encAngVel,
-            (1-a) * imuAngAccel  + a * encAngAccel,
+            // Rotation trusts the IMU by alpha: wheel slip corrupts the encoder's turn rate (B10)
+            a * imuAngVelRad + (1-a) * encAngVel,
+            a * imuAngAccel  + (1-a) * encAngAccel,
             new double[]{corX, corY}, new double[]{corVx, corVy}, new double[]{corAx, corAy}
         );
 

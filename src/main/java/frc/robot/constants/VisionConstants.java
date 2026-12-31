@@ -240,9 +240,8 @@ public final class VisionConstants {
 
     /**
      * Alpha weight for blended pose in DriveOdometryState.
-     * 0.0 = pure IMU, 1.0 = pure encoder.
-     * Linear velocity/accel: encoder-dominant (alpha weight).
-     * Angular velocity/accel: IMU-dominant (1-alpha weight).
+     * Linear velocity/accel: encoder weighted alpha, IMU 1 − alpha.
+     * Angular velocity/accel: IMU weighted alpha, encoder 1 − alpha.
      * Tunable live from the dashboard: "Drive/Blend Alpha"
      */
     public static final double ODOMETRY_BLEND_ALPHA = 0.7;
