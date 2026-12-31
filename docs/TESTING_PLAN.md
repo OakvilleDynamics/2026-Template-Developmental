@@ -217,10 +217,14 @@ message. Check both on the robot.
 
 #### `MotorModels`
 
-**Status:** Not started · **Test:** `lib/hardware/motor/MotorModelsTest`
+**Status:** In progress (NEO waits on [Q7](#open-questions)) · **Test:**
+`lib/hardware/motor/MotorModelsTest` (10 tests) · **Bug:** [B11](#bugs-found), fixed
 
-- [ ] Spot-check stall torque, stall current, free speed against datasheets for each motor
-- [ ] `kT = stallTorque / stallCurrent` holds for each motor
+- [x] Stall torque, stall current, free speed, free current match published values, all but the NEO (B11)
+- [ ] NEO matches the chosen REV values (Q7)
+- [ ] Pulsar 775 checked against ThriftyBot's own page (it blocked the lookup; ReCalc agrees)
+- [x] `kT`, `kE` and resistance follow from the specs
+- [x] `kT` and `kE` agree within 25% for every motor (catches mistyped or mixed-up rows)
 
 #### `ThriftyAnalogEncoder`
 
@@ -684,6 +688,7 @@ The first real check that the physics-based `FF` factories produce the right vol
 | B8 | `SwerveDrive.computeOdometryState()` | Encoder `linearAccelerationMagnitude` is the signed change in *speed* (negative when braking), but `linearAccelerationHeading` is the direction of the acceleration *vector*. Braking while driving forward gives a backward heading and a negative magnitude, so consumers (`mag × cos(heading − robotHeading)` in both elevator feed-forwards) read forward acceleration. The IMU bucket uses `hypot` (always ≥ 0), so the blend mixes the two conventions. Fixed: magnitude = `hypot(ax, ay)`. Found by reading. | `a2bdc51` | `bb28349` |
 | B9 | `SwerveDrive.computeOdometryState()` blend | Blended magnitudes weight the encoder by alpha, but `blendAngle(enc, imu, alpha)` weights the *IMU* by alpha, so at 0.7 the speed is 70% encoder and its direction 70% IMU. Blending magnitude and direction separately also lets a zero vector's meaningless direction (`atan2(0, 0) = 0`) pull the result toward field +X. Fixed: blend the x/y components, then take magnitude and direction. | `bab8d6d` | `a50c775` |
 | B10 | `SwerveDrive.computeOdometryState()` blend | `DriveOdometryState` and `SwerveConstants` document angular velocity/acceleration as IMU-dominant, but the code gives the IMU `1 − alpha` (30% at the default 0.7). Fixed: IMU weight alpha, encoder `1 − alpha`, as documented. | `bab8d6d` | `fe2b471` |
+| B11 | `MotorModels` | Constants that match no published set. Minion stall torque 2.14 N·m instead of 3.17 (feed-forward 48% too high); Kraken X44 5.6 instead of 5.01 (11% too low); Kraken X60 mixed FOC torque with the non-FOC free speed (no effect today). No mechanism on the robot used them yet. | `484dc09` | `9efd7f7` |
 | B4 | `ShooterCalculator` table lookup | A one-row table returns NaN rpm / hood / ToF for any other distance (groups with < 2 rows are skipped), and two rows at the same distance at the table edge give ±Infinity rpm when extrapolating (divide by zero). No warning either way. Likely early in a season. | `77b191e`, `be862d6` | `cdcb74c` (nearest-row fallback), `0284147` (`ShotProfile` rejects duplicate rows) |
 | B2 | `ThriftyAnalogEncoder.getAbsoluteAngleRad()` | Returned 2π instead of 0 when the reading equals the offset (`MathUtil.inputModulus(x, 0, 1)` maps a whole turn to 1). Breaks the [0, 2π) contract; likely right after measuring offsets. Low severity: 2π and 0 point the same way. | `e85aa78` | `35ce09a` |
 
@@ -699,6 +704,7 @@ Behavior a test surfaced that needs a decision before changing.
 | Q3 | `ShooterCalculator` hood-group choice | The group whose bracket midpoint is closest to the distance wins, even if that group has to *extrapolate* while another group *interpolates*. Example: hood 30° rows at 5 and 25 ft, hood 40° rows at 18 and 20 ft; at 21 ft the 40° group wins (midpoint 19, off by 2) over the 30° group (midpoint 15, off by 6), so it extrapolates and warns. Prefer any group that brackets the distance? | **Approved 2026-12-07.** User's point: a tight pair extrapolated 1 ft can beat a 20 ft-wide interpolation. Also found: the midpoint metric is backward for interpolation (the midpoint is where interpolation is *least* accurate), so it prefers wide brackets. Proposal: score each group by distance to its nearest row, ×2 when it must extrapolate; lowest score wins; warn out-of-range only when no group brackets the distance. **Resolved 2026-12-07:** implemented as proposed (tests `d67d181`, change `12f6559`). |
 | Q4 | B4 fix | (a) One-row fallback: when no group has two rows, use the nearest row's values and warn out-of-range. (b) Duplicates: reject rows with the same target, hood angle, and distance when building the `ShotProfile` (which RPM is right is ambiguous). Recommended: both. | **Resolved 2026-12-07:** both applied (B4). |
 | Q6 | `ConfigVerifier.verify()` | If one device's `verifyConfig()` throws (for example, inside a vendor library), the exception leaves `runAll()`, which runs in the `RobotContainer` constructor: the robot program stops at boot, and no other device is checked or reported. Catch it per device, report that device as failed, and continue? | Deferred 2026-12-30, tracked in `TODOs.md` (recommended: yes) |
+| Q7 | `MotorModels.NEO` | 3.36 N·m / 166 A / 5880 RPM matches nothing REV publishes. NEO V1.1: 2.6 / 105 / 5676 (empirical, also WPILib's values) or 3.75 / 150 (theoretical). NEO 2.0: 3.75 / 150 / 5676 (theoretical). Which NEO does the team use, and which set? | Waiting on decision (recommended: 2.6 / 105 / 5676 for V1.1; add a separate `NEO_2` if the team has those) |
 
 ---
 
@@ -743,3 +749,4 @@ Line % / branch %, from `./gradlew coverageSummary`. Add a row when a phase fini
 | 2026-12-30 | `Units` done: no bugs found. Non-finite angles documented as passing through as NaN. 273 tests passing. |
 | 2026-12-30 | `ConfigVerifier` and `ConfigVerifyResult` done: no bugs found, raised Q6 (a throwing device stops the robot program). Added `DashboardCapture`. 284 tests passing. |
 | 2026-12-30 | `RobotLogger` done: no bugs found; swapping two log paths on purpose fails the test. Q6 deferred to `TODOs.md`. 287 tests passing. |
+| 2026-12-30 | `MotorModels`: found and fixed B11 (Minion, Kraken X44, Kraken X60 constants), raised Q7 (NEO). 297 tests passing. |
