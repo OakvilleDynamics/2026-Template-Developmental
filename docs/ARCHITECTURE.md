@@ -144,7 +144,8 @@ Every 20ms, `SwerveDrive` computes a `DriveOdometryState` — a rich snapshot of
 | `imuState` | CTRE Pigeon 2.0 IMU | Angular velocity, heading rate |
 | `blendedState` | Complementary filter of both | General-purpose motion monitoring |
 
-The blend weight (how much encoder vs. IMU) is tunable live from the dashboard.
+The blend weight, alpha (default 0.7), is tunable live from the dashboard. It is the trust in the
+better sensor for each quantity: the encoders for linear motion, the IMU for rotation.
 
 ---
 
