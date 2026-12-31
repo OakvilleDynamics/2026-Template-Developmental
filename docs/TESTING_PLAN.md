@@ -41,7 +41,7 @@ in the same commit as the tests it describes.
 | Phase | Scope | Done / total | Status |
 |---|---|---|---|
 | 0 | Tooling | 3 / 3 | Done |
-| 1 | Pure logic and edge cases | 8 / 18 | In progress |
+| 1 | Pure logic and edge cases | 9 / 18 | In progress |
 | 2 | Mechanism and command logic (fakes) | 0 / 10 | Not started |
 | 3A | Sim objects | 0 / 8 | Not started |
 | 3B | Closed-loop sim tests | 0 / 7 | Not started |
@@ -157,11 +157,14 @@ No hardware, no doubles. Cover the normal case first, then the edges.
 
 #### `Units` (extend `UnitsTest`)
 
-**Status:** Not started
+**Status:** Done · 31 tests · Coverage 100% / 100%
 
-- [ ] `normalizeAngleDeg` at exactly −180, 180, 540, −540, 360·k
-- [ ] NaN and ±Infinity: decide whether they pass through or throw, then test that choice
-- [ ] Every `fromXToY` and its inverse round-trip
+- [x] `normalizeAngleDeg` at exactly −180, 180, 540, −540, 360·k
+- [x] Always in (−180°, 180°] and the same direction, swept over ±1080° and at the closest
+    doubles to ±180°
+- [x] NaN and ±Infinity return NaN, no exception (it runs inside control loops)
+- [x] Every `fromXToY` and its inverse round-trip
+- [x] Factors match their exact definitions (mass, inertia, torque are rounded to 6 digits)
 
 #### `ConfigVerifier` / `ConfigVerifyResult`
 
@@ -723,3 +726,4 @@ Line % / branch %, from `./gradlew coverageSummary`. Add a row when a phase fini
 | 2026-12-30 | Merged `unit-tests` into `2027-unit-tests` and ported the tests to WPILib 2027 (package names, 3.3 V encoder rail, CAN port in the config copy test, JaCoCo 0.8.14). 244 tests, 3 failing by design (B9, B10), the same as on `unit-tests`. |
 | 2026-12-30 | B9 fixed (`a50c775`: blend x/y components) and B10 fixed (`fe2b471`: IMU weighted by alpha for rotation). 244 tests passing. |
 | 2026-12-30 | `DriveOdometryState` done: blend weight limit tests, and a changed weight now applies in the same loop (`dd2dff2`). 246 tests passing. |
+| 2026-12-30 | `Units` done: no bugs found. Non-finite angles documented as passing through as NaN. 273 tests passing. |
