@@ -26,3 +26,7 @@ Future swerve drivetrain SW changes (moved from docs/DRIVETRAIN_BRINGUP.md)
     Choose Xbox or flight sticks automatically. DriverStation.getJoystickIsXbox(0) isn't reliable when RobotContainer is built, because the Driver Station often isn't connected yet at boot. Detecting it later (e.g. at enable) means rebuilding the drive command and button bindings then. For now, switch DRIVER_CONTROLLER in RobotContainer and redeploy.
 
 Nova sim noise: on this (2027) branch NovaMotor runs on ThriftyLib 2027, which simulates the Nova, and the ~64 config errors per sim startup are gone. Each Nova still logs one "ReceiveStatusFrameField ... not found in the cache window" error at startup. Consider configuring simGearRatio and the onboard motion profile (mp0) next. (frc/lib/hardware/motor/NovaMotor.java)
+
+Q6: keep the robot program running if a config check throws (from docs/TESTING_PLAN.md, open questions)
+    ConfigVerifier.verify() doesn't catch exceptions. If one device's verifyConfig() throws (e.g. inside a vendor library), the exception leaves runAll(), which runs in the RobotContainer constructor: the robot program stops at boot, and no other device is checked or reported.
+    Proposed fix: catch per device, report that device as failed, and continue with the rest. Commit the failing test first. (frc/lib/util/ConfigVerifier.java)
