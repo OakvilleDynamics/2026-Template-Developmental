@@ -74,6 +74,9 @@ public final class Units {
     /**
      * Normalizes an angle in degrees to the range (-180°, 180°].
      * Used for wrap-aware angular arithmetic throughout the shooter aim system.
+     *
+     * <p>NaN and ±Infinity return NaN instead of throwing: this runs inside control loops,
+     * where an exception would stop the robot program.
      */
     public static double normalizeAngleDeg(double angleDeg) {
         angleDeg = angleDeg % 360.0;
