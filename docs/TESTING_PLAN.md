@@ -41,7 +41,7 @@ in the same commit as the tests it describes.
 | Phase | Scope | Done / total | Status |
 |---|---|---|---|
 | 0 | Tooling | 3 / 3 | Done |
-| 1 | Pure logic and edge cases | 9 / 18 | In progress |
+| 1 | Pure logic and edge cases | 10 / 18 | In progress |
 | 2 | Mechanism and command logic (fakes) | 0 / 10 | Not started |
 | 3A | Sim objects | 0 / 8 | Not started |
 | 3B | Closed-loop sim tests | 0 / 7 | Not started |
@@ -69,6 +69,7 @@ Shared test helpers in `src/test/java/frc/lib/testing/` (added in Phase 0):
 
 - `HalExtension`: put `@ExtendWith(HalExtension.class)` on any test class that needs the HAL
 - `TestAsserts.assertAngleDegEquals` / `assertRotationEquals`: wrap-aware angle compares
+- `DashboardCapture`: reads back what `Dashboard.log` published under a key prefix
 
 ---
 
@@ -168,12 +169,16 @@ No hardware, no doubles. Cover the normal case first, then the edges.
 
 #### `ConfigVerifier` / `ConfigVerifyResult`
 
-**Status:** Not started · **Test:** `lib/util/ConfigVerifierTest`
+**Status:** Done · **Test:** `lib/util/ConfigVerifierTest` (7 tests),
+`lib/util/ConfigVerifyResultTest` (4 tests) · **Open question:** [Q6](#open-questions)
 
-- [ ] Results from several registered devices are combined
-- [ ] One failed device marks the whole run failed and names that device
-- [ ] `runAll()` is skipped in simulation
-- [ ] Each `verifyConfig()` is called exactly once per device (`FakeMotorIO.verifyCount`)
+- [x] Seam: package-private `verify(devices)`, because `runAll()` returns early in simulation
+- [x] Results from several registered devices are combined
+- [x] One failed device marks the whole run failed and names that device
+- [x] A passing run clears faults left by an earlier one
+- [x] `runAll()` is skipped in simulation
+- [x] Each `verifyConfig()` is called exactly once per device, even after a failure
+- [x] A result passes only if the apply worked and nothing mismatched; its text lists every problem
 
 #### `RobotLogger`
 
@@ -685,6 +690,7 @@ Behavior a test surfaced that needs a decision before changing.
 | Q5 | `ShooterCalculator` console output | `calculateStaticShot` prints 4 lines and `calculateOnTheMove` 9 lines on every call, and `ShooterAimController.periodic()` calls them every 20 ms while aiming: 200–450 console lines/s on the roboRIO (a common cause of loop overruns), and none of it goes through `Dashboard`. Remove the prints and log the useful values (distance, ToF, converged) from `ShooterAimController` with `Dashboard.log`? | **Resolved 2026-12-07:** prints removed; `ShooterAimController` logs the solution under `ShooterAim/` (`b038bad`). |
 | Q3 | `ShooterCalculator` hood-group choice | The group whose bracket midpoint is closest to the distance wins, even if that group has to *extrapolate* while another group *interpolates*. Example: hood 30° rows at 5 and 25 ft, hood 40° rows at 18 and 20 ft; at 21 ft the 40° group wins (midpoint 19, off by 2) over the 30° group (midpoint 15, off by 6), so it extrapolates and warns. Prefer any group that brackets the distance? | **Approved 2026-12-07.** User's point: a tight pair extrapolated 1 ft can beat a 20 ft-wide interpolation. Also found: the midpoint metric is backward for interpolation (the midpoint is where interpolation is *least* accurate), so it prefers wide brackets. Proposal: score each group by distance to its nearest row, ×2 when it must extrapolate; lowest score wins; warn out-of-range only when no group brackets the distance. **Resolved 2026-12-07:** implemented as proposed (tests `d67d181`, change `12f6559`). |
 | Q4 | B4 fix | (a) One-row fallback: when no group has two rows, use the nearest row's values and warn out-of-range. (b) Duplicates: reject rows with the same target, hood angle, and distance when building the `ShotProfile` (which RPM is right is ambiguous). Recommended: both. | **Resolved 2026-12-07:** both applied (B4). |
+| Q6 | `ConfigVerifier.verify()` | If one device's `verifyConfig()` throws (for example, inside a vendor library), the exception leaves `runAll()`, which runs in the `RobotContainer` constructor: the robot program stops at boot, and no other device is checked or reported. Catch it per device, report that device as failed, and continue? | Waiting on decision (recommended: yes) |
 
 ---
 
@@ -727,3 +733,4 @@ Line % / branch %, from `./gradlew coverageSummary`. Add a row when a phase fini
 | 2026-12-30 | B9 fixed (`a50c775`: blend x/y components) and B10 fixed (`fe2b471`: IMU weighted by alpha for rotation). 244 tests passing. |
 | 2026-12-30 | `DriveOdometryState` done: blend weight limit tests, and a changed weight now applies in the same loop (`dd2dff2`). 246 tests passing. |
 | 2026-12-30 | `Units` done: no bugs found. Non-finite angles documented as passing through as NaN. 273 tests passing. |
+| 2026-12-30 | `ConfigVerifier` and `ConfigVerifyResult` done: no bugs found, raised Q6 (a throwing device stops the robot program). Added `DashboardCapture`. 284 tests passing. |
