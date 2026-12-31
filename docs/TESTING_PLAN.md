@@ -41,7 +41,7 @@ in the same commit as the tests it describes.
 | Phase | Scope | Done / total | Status |
 |---|---|---|---|
 | 0 | Tooling | 3 / 3 | Done |
-| 1 | Pure logic and edge cases | 11 / 18 | In progress |
+| 1 | Pure logic and edge cases | 12 / 18 | In progress |
 | 2 | Mechanism and command logic (fakes) | 0 / 10 | Not started |
 | 3A | Sim objects | 0 / 8 | Not started |
 | 3B | Closed-loop sim tests | 0 / 7 | Not started |
@@ -217,11 +217,11 @@ message. Check both on the robot.
 
 #### `MotorModels`
 
-**Status:** In progress (NEO waits on [Q7](#open-questions)) · **Test:**
-`lib/hardware/motor/MotorModelsTest` (10 tests) · **Bug:** [B11](#bugs-found), fixed
+**Status:** Done, apart from the manual Pulsar check · **Test:**
+`lib/hardware/motor/MotorModelsTest` (12 tests) · **Bug:** [B11](#bugs-found), fixed
 
-- [x] Stall torque, stall current, free speed, free current match published values, all but the NEO (B11)
-- [ ] NEO matches the chosen REV values (Q7)
+- [x] Stall torque, stall current, free speed, free current match published values (B11)
+- [x] NEO is V1.1 with REV's measured values; NEO 2.0 is a separate `NEO_2` (Q7)
 - [ ] Pulsar 775 checked against ThriftyBot's own page (it blocked the lookup; ReCalc agrees)
 - [x] `kT`, `kE` and resistance follow from the specs
 - [x] `kT` and `kE` agree within 25% for every motor (catches mistyped or mixed-up rows)
@@ -704,7 +704,7 @@ Behavior a test surfaced that needs a decision before changing.
 | Q3 | `ShooterCalculator` hood-group choice | The group whose bracket midpoint is closest to the distance wins, even if that group has to *extrapolate* while another group *interpolates*. Example: hood 30° rows at 5 and 25 ft, hood 40° rows at 18 and 20 ft; at 21 ft the 40° group wins (midpoint 19, off by 2) over the 30° group (midpoint 15, off by 6), so it extrapolates and warns. Prefer any group that brackets the distance? | **Approved 2026-12-07.** User's point: a tight pair extrapolated 1 ft can beat a 20 ft-wide interpolation. Also found: the midpoint metric is backward for interpolation (the midpoint is where interpolation is *least* accurate), so it prefers wide brackets. Proposal: score each group by distance to its nearest row, ×2 when it must extrapolate; lowest score wins; warn out-of-range only when no group brackets the distance. **Resolved 2026-12-07:** implemented as proposed (tests `d67d181`, change `12f6559`). |
 | Q4 | B4 fix | (a) One-row fallback: when no group has two rows, use the nearest row's values and warn out-of-range. (b) Duplicates: reject rows with the same target, hood angle, and distance when building the `ShotProfile` (which RPM is right is ambiguous). Recommended: both. | **Resolved 2026-12-07:** both applied (B4). |
 | Q6 | `ConfigVerifier.verify()` | If one device's `verifyConfig()` throws (for example, inside a vendor library), the exception leaves `runAll()`, which runs in the `RobotContainer` constructor: the robot program stops at boot, and no other device is checked or reported. Catch it per device, report that device as failed, and continue? | Deferred 2026-12-30, tracked in `TODOs.md` (recommended: yes) |
-| Q7 | `MotorModels.NEO` | 3.36 N·m / 166 A / 5880 RPM matches nothing REV publishes. NEO V1.1: 2.6 / 105 / 5676 (empirical, also WPILib's values) or 3.75 / 150 (theoretical). NEO 2.0: 3.75 / 150 / 5676 (theoretical). Which NEO does the team use, and which set? | Waiting on decision (recommended: 2.6 / 105 / 5676 for V1.1; add a separate `NEO_2` if the team has those) |
+| Q7 | `MotorModels.NEO` | 3.36 N·m / 166 A / 5880 RPM matches nothing REV publishes. NEO V1.1: 2.6 / 105 / 5676 (empirical, also WPILib's values) or 3.75 / 150 (theoretical). NEO 2.0: 3.75 / 150 / 5676 (theoretical). Which NEO does the team use, and which set? | **Resolved 2026-12-30:** `NEO` uses the V1.1 empirical values (test `99d1975`, fix `d6bf1ef`); `NEO_2` added with the theoretical ones (`fccf2b0`). |
 
 ---
 
@@ -750,3 +750,4 @@ Line % / branch %, from `./gradlew coverageSummary`. Add a row when a phase fini
 | 2026-12-30 | `ConfigVerifier` and `ConfigVerifyResult` done: no bugs found, raised Q6 (a throwing device stops the robot program). Added `DashboardCapture`. 284 tests passing. |
 | 2026-12-30 | `RobotLogger` done: no bugs found; swapping two log paths on purpose fails the test. Q6 deferred to `TODOs.md`. 287 tests passing. |
 | 2026-12-30 | `MotorModels`: found and fixed B11 (Minion, Kraken X44, Kraken X60 constants), raised Q7 (NEO). 297 tests passing. |
+| 2026-12-30 | Q7 resolved: NEO V1.1 constants corrected, `NEO_2` added. `MotorModels` done. 299 tests passing. |
