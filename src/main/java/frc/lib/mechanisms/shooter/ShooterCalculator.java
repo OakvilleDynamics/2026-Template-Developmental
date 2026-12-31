@@ -8,6 +8,7 @@ import java.util.Set;
 
 import frc.lib.mechanisms.shooter.ShotProfile.LookupEntry;
 import frc.lib.control.MechanismConfig;
+import frc.lib.util.Units;
 
 /**
  * Pure-math shooting calculator — no hardware, no WPILib dependencies, no console output.
@@ -354,7 +355,7 @@ public class ShooterCalculator {
         double dy                    = targetY - pivotFieldY;
         double distanceFt            = Math.sqrt(dx * dx + dy * dy);
         double headingFieldDeg       = Math.toDegrees(Math.atan2(dy, dx));
-        double headingRobotDeg       = normalizeAngleDeg(headingFieldDeg - robotHeadingDeg);
+        double headingRobotDeg       = Units.normalizeAngleDeg(headingFieldDeg - robotHeadingDeg);
 
         // --- 3. Lookup and interpolate ---
         InterpolationResult result = interpolate(targetType, distanceFt, warnings);
@@ -461,7 +462,7 @@ public class ShooterCalculator {
 
         // --- 3. Headings at release: the turret fires relative to the heading now ---
         double aimHeadingFieldDeg = Math.toDegrees(Math.atan2(aimY - pivotY, aimX - pivotX));
-        double aimHeadingRobotDeg = normalizeAngleDeg(aimHeadingFieldDeg - robotHeadingDeg);
+        double aimHeadingRobotDeg = Units.normalizeAngleDeg(aimHeadingFieldDeg - robotHeadingDeg);
 
         checkTurretLimits(aimHeadingRobotDeg, warnings);
 
@@ -631,8 +632,8 @@ public class ShooterCalculator {
             return new double[] { -180.0, 180.0 };
         }
         return new double[] {
-            normalizeAngleDeg(aimHeadingFieldDeg - turretSoftLimitMaxDeg),
-            normalizeAngleDeg(aimHeadingFieldDeg - turretSoftLimitMinDeg)
+            Units.normalizeAngleDeg(aimHeadingFieldDeg - turretSoftLimitMaxDeg),
+            Units.normalizeAngleDeg(aimHeadingFieldDeg - turretSoftLimitMinDeg)
         };
     }
 
@@ -745,15 +746,5 @@ public class ShooterCalculator {
     private static ShooterOutput emptyOutput(ShotMode mode, Set<ShooterWarning> warnings) {
         return new ShooterOutput(0, 0, 0, 0, mode, 0, 0, 0, 0,
                 new double[]{0, 0}, warnings);
-    }
-
-    /**
-     * Normalizes an angle in degrees to the range (-180°, 180°].
-     */
-    private static double normalizeAngleDeg(double angleDeg) {
-        angleDeg = angleDeg % 360.0;
-        if (angleDeg >  180.0) angleDeg -= 360.0;
-        if (angleDeg <= -180.0) angleDeg += 360.0;
-        return angleDeg;
     }
 }
