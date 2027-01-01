@@ -10,12 +10,12 @@ Develop and impliment an auto PID tuner (will need future-state PID tuning SOP c
 
 Create an intake template mechanism (call it intakeMechanism to be consistent with shooter and elevator)
     Have this mechanism control to either duty cycle or velocity PID, force the intake to retract if over-the-bumper extending type when 'intake' button is not held down by default (mechanism protection measure)
-    
+
     Will need ability to allow the intake to stay out in some cases after intake button is unpressed (i.e.: intake being "down"/outside the bumper enlarges hopper that is actively holding game piece(s) that would prevent the intake from retracting inside of frame perimeter)
 
     Also need ability to have a 'stop intake' external command passed in with a property to just stop the roller or stop the roller and retract the intake (or or or... 3rd option to retract the intake but keep the roller running)
 
-    May also need to think through how it would handle a multi-game piece type game like 2025, 2023, 2021, 2019 or 2017 ?? 
+    May also need to think through how it would handle a multi-game piece type game like 2025, 2023, 2021, 2019 or 2017 ??
 
 Future swerve drivetrain SW changes (moved from docs/DRIVETRAIN_BRINGUP.md)
     Choose the motor a Nova steer drives. SwerveHardware.steerMotorConfig assumes a NOVA steer drives a Minion. Let the robot pick NEO or Minion, e.g. split SteerMotorType.NOVA into NOVA_MINION / NOVA_NEO. (TODO in SwerveHardware.)

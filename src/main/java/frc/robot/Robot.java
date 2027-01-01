@@ -1,15 +1,14 @@
 package frc.robot;
 
 import com.ctre.phoenix6.SignalLogger;
-
-import org.wpilib.net.WebServer;
-import org.wpilib.system.Filesystem;
-import org.wpilib.framework.TimedRobot;
 import frc.lib.util.Dashboard;
+import frc.lib.util.RobotLogger;
+import frc.robot.subsystems.vision.VisionHealthMonitor.HealthStatus;
 import org.wpilib.command2.Command;
 import org.wpilib.command2.CommandScheduler;
-import frc.robot.subsystems.vision.VisionHealthMonitor.HealthStatus;
-import frc.lib.util.RobotLogger;
+import org.wpilib.framework.TimedRobot;
+import org.wpilib.net.WebServer;
+import org.wpilib.system.Filesystem;
 
 /**
  * Top-level robot lifecycle class. All periodic calls flow from here.
@@ -17,86 +16,84 @@ import frc.lib.util.RobotLogger;
  * <h2>Periodic call order (robotPeriodic, every 20ms)</h2>
  *
  * <ol>
- *   <li>CommandScheduler.run() — runs subsystem periodic() + all active commands</li>
- *   <li>updatePoseEstimator() — fuses latest vision pose into Kalman filter</li>
- *   <li>updateCalibrationTab() — updates field calibration Elastic tab</li>
+ *   <li>CommandScheduler.run() — runs subsystem periodic() + all active commands
+ *   <li>updatePoseEstimator() — fuses latest vision pose into Kalman filter
+ *   <li>updateCalibrationTab() — updates field calibration Elastic tab
  * </ol>
  */
 public class Robot extends TimedRobot {
 
-    private RobotContainer robotContainer;
-    private Command        autoCommand;
+  private RobotContainer robotContainer;
+  private Command autoCommand;
 
-    /**
-     * Robot-wide initialization (robotInit() is removed in WPILib 2027).
-     */
-    public Robot() {
-        // Start loggers before constructing subsystems so no early signals are missed.
-        // SignalLogger writes Phoenix 6 motor signals (.hoot) to USB if present.
-        SignalLogger.setPath("/u/");
-        SignalLogger.start();
+  /** Robot-wide initialization (robotInit() is removed in WPILib 2027). */
+  public Robot() {
+    // Start loggers before constructing subsystems so no early signals are missed.
+    // SignalLogger writes Phoenix 6 motor signals (.hoot) to USB if present.
+    SignalLogger.setPath("/u/");
+    SignalLogger.start();
 
-        // WPILib DataLog — computed quantities, vision, pathfinding (.wpilog).
-        // Falls back to roboRIO internal storage if no USB detected.
-        RobotLogger.init();
+    // WPILib DataLog — computed quantities, vision, pathfinding (.wpilog).
+    // Falls back to roboRIO internal storage if no USB detected.
+    RobotLogger.init();
 
-        // Serve the deploy folder over HTTP on port 5800 (allowed on FRC fields) so
-        // Elastic on the drive laptop can pull elastic-layout.json with
-        // File > Load Layout From Robot (Ctrl+D).
-        WebServer.start(5800, Filesystem.getDeployDirectory().getPath());
+    // Serve the deploy folder over HTTP on port 5800 (allowed on FRC fields) so
+    // Elastic on the drive laptop can pull elastic-layout.json with
+    // File > Load Layout From Robot (Ctrl+D).
+    WebServer.start(5800, Filesystem.getDeployDirectory().getPath());
 
-        robotContainer = new RobotContainer();
-        Dashboard.log("Robot/Status", "Initializing");
-    }
+    robotContainer = new RobotContainer();
+    Dashboard.log("Robot/Status", "Initializing");
+  }
 
-    @Override
-    public void robotPeriodic() {
-        CommandScheduler.getInstance().run();
-        robotContainer.updatePoseEstimator();
-        robotContainer.updateCalibrationTab();
-    }
+  @Override
+  public void robotPeriodic() {
+    CommandScheduler.getInstance().run();
+    robotContainer.updatePoseEstimator();
+    robotContainer.updateCalibrationTab();
+  }
 
-    @Override
-    public void disabledInit() {
-        Dashboard.log("Robot/Status", "Disabled");
-    }
+  @Override
+  public void disabledInit() {
+    Dashboard.log("Robot/Status", "Disabled");
+  }
 
-    @Override
-    public void disabledPeriodic() {
-        HealthStatus health = robotContainer.getVision().getHealthStatus();
-        Dashboard.log("Robot/Vision Health", health.name());
-        Dashboard.log("Robot/Vision Ready", health == HealthStatus.GOOD);
-        robotContainer.getGamePieceVision().publishHealthStatus();
-    }
+  @Override
+  public void disabledPeriodic() {
+    HealthStatus health = robotContainer.getVision().getHealthStatus();
+    Dashboard.log("Robot/Vision Health", health.name());
+    Dashboard.log("Robot/Vision Ready", health == HealthStatus.GOOD);
+    robotContainer.getGamePieceVision().publishHealthStatus();
+  }
 
-    @Override
-    public void autonomousInit() {
-        robotContainer.getVision().clearExpectedStartPose();
-        Dashboard.log("Robot/Status", "Autonomous");
-        autoCommand = robotContainer.getAutonomousCommand();
-        if (autoCommand != null) CommandScheduler.getInstance().schedule(autoCommand);
-    }
+  @Override
+  public void autonomousInit() {
+    robotContainer.getVision().clearExpectedStartPose();
+    Dashboard.log("Robot/Status", "Autonomous");
+    autoCommand = robotContainer.getAutonomousCommand();
+    if (autoCommand != null) CommandScheduler.getInstance().schedule(autoCommand);
+  }
 
-    @Override
-    public void autonomousPeriodic() {}
+  @Override
+  public void autonomousPeriodic() {}
 
-    @Override
-    public void teleopInit() {
-        robotContainer.getVision().clearExpectedStartPose();
-        Dashboard.log("Robot/Status", "Teleop");
-        if (autoCommand != null) autoCommand.cancel();
-    }
+  @Override
+  public void teleopInit() {
+    robotContainer.getVision().clearExpectedStartPose();
+    Dashboard.log("Robot/Status", "Teleop");
+    if (autoCommand != null) autoCommand.cancel();
+  }
 
-    @Override
-    public void teleopPeriodic() {}
+  @Override
+  public void teleopPeriodic() {}
 
-    // Test mode is called Utility mode in 2027
-    @Override
-    public void utilityInit() {
-        CommandScheduler.getInstance().cancelAll();
-        Dashboard.log("Robot/Status", "Utility");
-    }
+  // Test mode is called Utility mode in 2027
+  @Override
+  public void utilityInit() {
+    CommandScheduler.getInstance().cancelAll();
+    Dashboard.log("Robot/Status", "Utility");
+  }
 
-    @Override
-    public void utilityPeriodic() {}
+  @Override
+  public void utilityPeriodic() {}
 }

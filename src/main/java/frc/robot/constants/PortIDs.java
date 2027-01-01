@@ -1,42 +1,41 @@
 package frc.robot.constants;
 
 /**
- * Single source of truth for ALL roboRIO non-CAN port assignments:
- * analog inputs (AI), analog outputs (AO), digital inputs (DI),
- * digital outputs (DO), and PWM.
+ * Single source of truth for ALL roboRIO non-CAN port assignments: analog inputs (AI), analog
+ * outputs (AO), digital inputs (DI), digital outputs (DO), and PWM.
  *
- * <p>Update this file when rewiring the robot — no other files need to change.
- * CAN bus IDs live in CANIDs.java.
+ * <p>Update this file when rewiring the robot — no other files need to change. CAN bus IDs live in
+ * CANIDs.java.
  *
  * <h2>Verification procedure</h2>
  *
- * <p>Trace wires from each sensor/device to the physical roboRIO port before deploy.
- * roboRIO port layout: https://docs.wpilib.org/en/stable/docs/hardware/hardware-basics/
+ * <p>Trace wires from each sensor/device to the physical roboRIO port before deploy. roboRIO port
+ * layout: https://docs.wpilib.org/en/stable/docs/hardware/hardware-basics/
  *
  * <p>TODO: confirm all ports match physical wiring before first deploy.
  */
 public final class PortIDs {
 
-    // ── Analog Inputs (AI 0–3) ────────────────────────────────────────────────
-    // Thrifty absolute encoders for swerve steer.
-    // Used when SwerveConstants.ABS_ENCODER_TYPE = THRIFTY_ANALOG.
-    public static final int AI_FL_STEER_ENCODER = 0;
-    public static final int AI_FR_STEER_ENCODER = 1;
-    public static final int AI_BL_STEER_ENCODER = 2;
-    public static final int AI_BR_STEER_ENCODER = 3;
+  // ── Analog Inputs (AI 0–3) ────────────────────────────────────────────────
+  // Thrifty absolute encoders for swerve steer.
+  // Used when SwerveConstants.ABS_ENCODER_TYPE = THRIFTY_ANALOG.
+  public static final int AI_FL_STEER_ENCODER = 0;
+  public static final int AI_FR_STEER_ENCODER = 1;
+  public static final int AI_BL_STEER_ENCODER = 2;
+  public static final int AI_BR_STEER_ENCODER = 3;
 
-    // ── Analog Outputs (AO 0–1) ──────────────────────────────────────────────
-    // None currently assigned.
+  // ── Analog Outputs (AO 0–1) ──────────────────────────────────────────────
+  // None currently assigned.
 
-    // ── Digital Inputs (DI 0–9) ──────────────────────────────────────────────
-    // None currently assigned. Add limit switches, beam breaks, etc. here.
-    // Example: public static final int DI_INTAKE_BEAM_BREAK = 0;
+  // ── Digital Inputs (DI 0–9) ──────────────────────────────────────────────
+  // None currently assigned. Add limit switches, beam breaks, etc. here.
+  // Example: public static final int DI_INTAKE_BEAM_BREAK = 0;
 
-    // ── Digital Outputs (DO 0–9) ─────────────────────────────────────────────
-    // None currently assigned. Add LED control, solenoid signals, etc. here.
-    // Example: public static final int DO_INDICATOR_LED = 1;
+  // ── Digital Outputs (DO 0–9) ─────────────────────────────────────────────
+  // None currently assigned. Add LED control, solenoid signals, etc. here.
+  // Example: public static final int DO_INDICATOR_LED = 1;
 
-    // ── PWM (0–9) ────────────────────────────────────────────────────────────
-    // None currently assigned. Add servos or PWM-controlled devices here.
-    // Example: public static final int PWM_HOOD_SERVO = 0;
+  // ── PWM (0–9) ────────────────────────────────────────────────────────────
+  // None currently assigned. Add servos or PWM-controlled devices here.
+  // Example: public static final int PWM_HOOD_SERVO = 0;
 }

@@ -10,92 +10,92 @@ import frc.lib.util.Units;
  * <p>Physical robot properties follow the project pattern:
  *
  * <ul>
- *   <li>English values defined first (lbs, lb·in²)</li>
- *   <li>SI values derived immediately below via Units.*</li>
- *   <li>RobotContainer references the _KG and _KGM2 forms only.</li>
+ *   <li>English values defined first (lbs, lb·in²)
+ *   <li>SI values derived immediately below via Units.*
+ *   <li>RobotContainer references the _KG and _KGM2 forms only.
  * </ul>
  *
  * <h2>What lives here</h2>
  *
- * <p>Robot mass, moment of inertia, wheel COF, path constraints,
- * AutoBuilder translation/rotation PID defaults, vision staleness threshold.
+ * <p>Robot mass, moment of inertia, wheel COF, path constraints, AutoBuilder translation/rotation
+ * PID defaults, vision staleness threshold.
  *
  * <h2>What does not live here</h2>
  *
- * <p>Field target poses → FieldTargets.java
- * Alliance zone exclusions → Constants.java (PathPlanning inner class)
- * Module geometry → RobotContainer (derived from WHEEL_BASE_IN, same as SwerveDrive)
+ * <p>Field target poses → FieldTargets.java Alliance zone exclusions → Constants.java (PathPlanning
+ * inner class) Module geometry → RobotContainer (derived from WHEEL_BASE_IN, same as SwerveDrive)
  */
 public final class PathPlannerConstants {
 
-    // ── Robot physical properties ─────────────────────────────────────────────
+  // ── Robot physical properties ─────────────────────────────────────────────
 
-    /** Robot mass in pounds. TODO: weigh the robot with battery and bumpers */
-    public static final double ROBOT_MASS_LBS  = 120.0;
-    public static final double ROBOT_MASS_KG   = Units.lbsToKg(ROBOT_MASS_LBS);
+  /** Robot mass in pounds. TODO: weigh the robot with battery and bumpers */
+  public static final double ROBOT_MASS_LBS = 120.0;
 
-    /**
-     * Robot moment of inertia about the vertical (Z) axis in lb·in².
-     * TODO: calculate from CAD or measure via spin-down test.
-     * Rough estimate: sum of (mass_i * r_i²) for major components.
-     */
-    public static final double ROBOT_MOI_LBIN2 = 2500.0;
-    public static final double ROBOT_MOI_KGM2  = Units.lbIn2ToKgM2(ROBOT_MOI_LBIN2);
+  public static final double ROBOT_MASS_KG = Units.lbsToKg(ROBOT_MASS_LBS);
 
-    /** Wheel coefficient of friction — single source in SwerveConstants. */
-    public static final double WHEEL_COF = SwerveConstants.WHEEL_FRICTION_COEFFICIENT;
+  /**
+   * Robot moment of inertia about the vertical (Z) axis in lb·in². TODO: calculate from CAD or
+   * measure via spin-down test. Rough estimate: sum of (mass_i * r_i²) for major components.
+   */
+  public static final double ROBOT_MOI_LBIN2 = 2500.0;
 
-    // ── Drive current limit ───────────────────────────────────────────────────
+  public static final double ROBOT_MOI_KGM2 = Units.lbIn2ToKgM2(ROBOT_MOI_LBIN2);
 
-    /**
-     * Drive motor supply current limit passed to PathPlanner's ModuleConfig.
-     * Must match the supply current limit set in SwerveModule.configureDriveMotor().
-     */
-    public static final double DRIVE_CURRENT_LIMIT_AMPS = 60.0;
+  /** Wheel coefficient of friction — single source in SwerveConstants. */
+  public static final double WHEEL_COF = SwerveConstants.WHEEL_FRICTION_COEFFICIENT;
 
-    // ── Path constraints ──────────────────────────────────────────────────────
+  // ── Drive current limit ───────────────────────────────────────────────────
 
-    /** Maximum linear velocity during pathfinding (m/s). Matches drive speed cap. */
-    public static final double MAX_PATH_VEL_MPS         = SwerveConstants.MAX_DRIVE_SPEED_MPS;
+  /**
+   * Drive motor supply current limit passed to PathPlanner's ModuleConfig. Must match the supply
+   * current limit set in SwerveModule.configureDriveMotor().
+   */
+  public static final double DRIVE_CURRENT_LIMIT_AMPS = 60.0;
 
-    /** Maximum linear acceleration during pathfinding (m/s²). TODO: tune on carpet. */
-    public static final double MAX_PATH_ACCEL_MPS2      = 3.0;
+  // ── Path constraints ──────────────────────────────────────────────────────
 
-    /** Maximum angular velocity during pathfinding (rad/s). Matches drive angular cap. */
-    public static final double MAX_PATH_ANG_VEL_RADPS   = SwerveConstants.MAX_ANGULAR_SPEED_RPS;
+  /** Maximum linear velocity during pathfinding (m/s). Matches drive speed cap. */
+  public static final double MAX_PATH_VEL_MPS = SwerveConstants.MAX_DRIVE_SPEED_MPS;
 
-    /** Maximum angular acceleration during pathfinding (rad/s²). TODO: tune on carpet. */
-    public static final double MAX_PATH_ANG_ACCEL_RADPS2 = 2.0 * Math.PI;
+  /** Maximum linear acceleration during pathfinding (m/s²). TODO: tune on carpet. */
+  public static final double MAX_PATH_ACCEL_MPS2 = 3.0;
 
-    // ── AutoBuilder translation PID ───────────────────────────────────────────
-    // Field X/Y position error → chassis velocity correction
+  /** Maximum angular velocity during pathfinding (rad/s). Matches drive angular cap. */
+  public static final double MAX_PATH_ANG_VEL_RADPS = SwerveConstants.MAX_ANGULAR_SPEED_RPS;
 
-    public static final double TRANSLATION_PID_kP = 5.0;  // TODO: tune
-    public static final double TRANSLATION_PID_kI = 0.0;
-    public static final double TRANSLATION_PID_kD = 0.0;
+  /** Maximum angular acceleration during pathfinding (rad/s²). TODO: tune on carpet. */
+  public static final double MAX_PATH_ANG_ACCEL_RADPS2 = 2.0 * Math.PI;
 
-    // ── AutoBuilder rotation PID ──────────────────────────────────────────────
-    // Heading error → omega correction (separate from drive headingPID)
+  // ── AutoBuilder translation PID ───────────────────────────────────────────
+  // Field X/Y position error → chassis velocity correction
 
-    public static final double ROTATION_PID_kP = 5.0;  // TODO: tune
-    public static final double ROTATION_PID_kI = 0.0;
-    public static final double ROTATION_PID_kD = 0.0;
+  public static final double TRANSLATION_PID_kP = 5.0; // TODO: tune
+  public static final double TRANSLATION_PID_kI = 0.0;
+  public static final double TRANSLATION_PID_kD = 0.0;
 
-    // ── Vision staleness ──────────────────────────────────────────────────────
+  // ── AutoBuilder rotation PID ──────────────────────────────────────────────
+  // Heading error → omega correction (separate from drive headingPID)
 
-    /**
-     * If the most recent accepted vision pose is older than this threshold (seconds),
-     * PathfindCommand raises a dashboard Alert but still runs on odometry alone.
-     */
-    public static final double VISION_STALENESS_THRESHOLD_S = 0.5;
+  public static final double ROTATION_PID_kP = 5.0; // TODO: tune
+  public static final double ROTATION_PID_kI = 0.0;
+  public static final double ROTATION_PID_kD = 0.0;
 
-    // ── Alliance zone exclusions ──────────────────────────────────────────────
+  // ── Vision staleness ──────────────────────────────────────────────────────
 
-    /**
-     * Dynamic obstacles injected at PathfindCommand initialize.
-     * Each inner {@code List<Translation2d>} defines one convex polygon exclusion zone.
-     * TODO: populate with 2026 field zone polygon vertices once field geometry is published.
-     */
-    public static final java.util.List<java.util.List<org.wpilib.math.geometry.Translation2d>>
-        ALLIANCE_ZONE_EXCLUSIONS = java.util.Collections.emptyList();
+  /**
+   * If the most recent accepted vision pose is older than this threshold (seconds), PathfindCommand
+   * raises a dashboard Alert but still runs on odometry alone.
+   */
+  public static final double VISION_STALENESS_THRESHOLD_S = 0.5;
+
+  // ── Alliance zone exclusions ──────────────────────────────────────────────
+
+  /**
+   * Dynamic obstacles injected at PathfindCommand initialize. Each inner {@code
+   * List<Translation2d>} defines one convex polygon exclusion zone. TODO: populate with 2026 field
+   * zone polygon vertices once field geometry is published.
+   */
+  public static final java.util.List<java.util.List<org.wpilib.math.geometry.Translation2d>>
+      ALLIANCE_ZONE_EXCLUSIONS = java.util.Collections.emptyList();
 }

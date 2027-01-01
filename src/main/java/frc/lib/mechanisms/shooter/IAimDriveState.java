@@ -1,8 +1,7 @@
 package frc.lib.mechanisms.shooter;
 
-import org.wpilib.math.geometry.Pose2d;
-
 import frc.lib.swerve.DriveOdometryState;
+import org.wpilib.math.geometry.Pose2d;
 
 /**
  * The drivetrain state ShooterAimController reads each loop. Implemented by
@@ -10,12 +9,12 @@ import frc.lib.swerve.DriveOdometryState;
  */
 public interface IAimDriveState {
 
-    /** Fused field pose (meters, WPILib convention). */
-    Pose2d getPose();
+  /** Fused field pose (meters, WPILib convention). */
+  Pose2d getPose();
 
-    /** Full motion snapshot (SI units). */
-    DriveOdometryState getOdometryState();
+  /** Full motion snapshot (SI units). */
+  DriveOdometryState getOdometryState();
 
-    /** True when the heading PID is at its point-at setpoint. */
-    boolean isPointedAtTarget();
+  /** True when the heading PID is at its point-at setpoint. */
+  boolean isPointedAtTarget();
 }

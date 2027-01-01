@@ -1,22 +1,21 @@
 package frc.robot.subsystems.vision;
 
-import org.wpilib.networktables.NetworkTable;
-import org.wpilib.networktables.NetworkTableInstance;
 import frc.lib.util.Dashboard;
+import frc.lib.util.Units;
 import frc.robot.constants.AprilTagIgnore;
 import frc.robot.constants.VisionConstants;
-import frc.lib.util.Units;
-
 import java.util.HashMap;
 import java.util.Map;
+import org.wpilib.networktables.NetworkTable;
+import org.wpilib.networktables.NetworkTableInstance;
 
 /**
- * Publishes the data behind the "Field Calibration" Elastic tab.
- * Only talks to VisionSubsystem — no direct access to internal vision objects.
+ * Publishes the data behind the "Field Calibration" Elastic tab. Only talks to VisionSubsystem — no
+ * direct access to internal vision objects.
  *
- * <p>Widget placement, sizes and types are defined in the Elastic layout file, not
- * in code. Values and operator inputs are published through Dashboard under
- * "Field Calibration/" (see Dashboard for the NetworkTables root).
+ * <p>Widget placement, sizes and types are defined in the Elastic layout file, not in code. Values
+ * and operator inputs are published through Dashboard under "Field Calibration/" (see Dashboard for
+ * the NetworkTables root).
  *
  * <h2>Tab layout (build in Elastic)</h2>
  *
@@ -27,10 +26,9 @@ import java.util.Map;
  *   Add as Camera Stream widgets from the /CameraPublisher topics.
  * }</pre>
  *
- * <p>MIDDLE — Tag calibration table (published to NetworkTables for Glass)
- * Three rows per tag: Cam1, Cam2, Blend
- * Tags not visible to a camera: read pose shown as N/A
- * Offset input fields pre-populated with recommended values
+ * <p>MIDDLE — Tag calibration table (published to NetworkTables for Glass) Three rows per tag:
+ * Cam1, Cam2, Blend Tags not visible to a camera: read pose shown as N/A Offset input fields
+ * pre-populated with recommended values
  *
  * <p>BOTTOM STRIP — Five equally-spaced groups:
  *
@@ -44,300 +42,313 @@ import java.util.Map;
  *
  * <h2>Glass table</h2>
  *
- * <p>Tag table data published to NetworkTables under /FieldCalibration/Tags/
- * Open Glass (WPILib tool) on second monitor to view the full scrollable table.
- * Launch: C:\Users\Public\wpilib\2026\tools\glass.exe
+ * <p>Tag table data published to NetworkTables under /FieldCalibration/Tags/ Open Glass (WPILib
+ * tool) on second monitor to view the full scrollable table. Launch:
+ * C:\Users\Public\wpilib\2026\tools\glass.exe
  *
  * <h2>Usage</h2>
  *
- * <p>Construct once in RobotContainer.
- * Call update() from RobotContainer.updateCalibrationTab() every loop.
+ * <p>Construct once in RobotContainer. Call update() from RobotContainer.updateCalibrationTab()
+ * every loop.
  */
 public class AprilTagFieldCalTab {
 
-    // ── Single reference to all vision data ───────────────────────────────────
-    private final VisionSubsystem vision;
+  // ── Single reference to all vision data ───────────────────────────────────
+  private final VisionSubsystem vision;
 
-    // ── Dashboard key prefix ──────────────────────────────────────────────────
-    private static final String DASH_PREFIX = "Field Calibration/";
+  // ── Dashboard key prefix ──────────────────────────────────────────────────
+  private static final String DASH_PREFIX = "Field Calibration/";
 
-    // ── Threshold input ───────────────────────────────────────────────────────
-    private final Dashboard.TunableNumber toleranceTunable;
-    private double              toleranceInches = VisionConstants.CALIBRATION_TOLERANCE_INCHES;
+  // ── Threshold input ───────────────────────────────────────────────────────
+  private final Dashboard.TunableNumber toleranceTunable;
+  private double toleranceInches = VisionConstants.CALIBRATION_TOLERANCE_INCHES;
 
-    // ── Generate offsets file button ──────────────────────────────────────────
-    private final Dashboard.TunableToggle generateButton;
+  // ── Generate offsets file button ──────────────────────────────────────────
+  private final Dashboard.TunableToggle generateButton;
 
-    // ── Per-tag offset inputs: { X (in), Y (in), Z (in), Yaw (deg) } ──────────
-    private final Map<Integer, Dashboard.TunableNumber[]> offsetInputs = new HashMap<>();
+  // ── Per-tag offset inputs: { X (in), Y (in), Z (in), Yaw (deg) } ──────────
+  private final Map<Integer, Dashboard.TunableNumber[]> offsetInputs = new HashMap<>();
 
-    // ── NetworkTables for Glass tag table ─────────────────────────────────────
-    private final NetworkTable tagTable;
+  // ── NetworkTables for Glass tag table ─────────────────────────────────────
+  private final NetworkTable tagTable;
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Constructor
-    // ─────────────────────────────────────────────────────────────────────────
+  // ─────────────────────────────────────────────────────────────────────────
+  // Constructor
+  // ─────────────────────────────────────────────────────────────────────────
 
-    public AprilTagFieldCalTab(VisionSubsystem vision) {
-        this.vision   = vision;
-        this.tagTable = NetworkTableInstance.getDefault()
-            .getTable("FieldCalibration").getSubTable("Tags");
+  public AprilTagFieldCalTab(VisionSubsystem vision) {
+    this.vision = vision;
+    this.tagTable =
+        NetworkTableInstance.getDefault().getTable("FieldCalibration").getSubTable("Tags");
 
-        toleranceTunable = Dashboard.tunable(
+    toleranceTunable =
+        Dashboard.tunable(
             DASH_PREFIX + "Cal Tolerance (in)", VisionConstants.CALIBRATION_TOLERANCE_INCHES);
-        generateButton = Dashboard.toggle(DASH_PREFIX + "Offsets File/Generate File", false);
-        Dashboard.log(DASH_PREFIX + "Offsets File/Last saved", "never");
+    generateButton = Dashboard.toggle(DASH_PREFIX + "Offsets File/Generate File", false);
+    Dashboard.log(DASH_PREFIX + "Offsets File/Last saved", "never");
 
-        double[] farCorner = vision.getFarCornerFt();
-        Dashboard.log(DASH_PREFIX + "Field Far Corner/X (ft)", farCorner[0]);
-        Dashboard.log(DASH_PREFIX + "Field Far Corner/Y (ft)", farCorner[1]);
+    double[] farCorner = vision.getFarCornerFt();
+    Dashboard.log(DASH_PREFIX + "Field Far Corner/X (ft)", farCorner[0]);
+    Dashboard.log(DASH_PREFIX + "Field Far Corner/Y (ft)", farCorner[1]);
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // update — called every loop from RobotContainer.updateCalibrationTab()
+  // ─────────────────────────────────────────────────────────────────────────
+
+  public void update() {
+    toleranceInches = toleranceTunable.get();
+    updateBottomStrip();
+    updateTagTable();
+    checkGenerateButton();
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // Bottom strip updates
+  // ─────────────────────────────────────────────────────────────────────────
+
+  private void updateBottomStrip() {
+    publishPose("Blended POSE/", vision.getBestPose());
+    publishPose("Front Cam POSE/", vision.getFrontPose());
+    publishPose("Rear Cam POSE/", vision.getRearPose());
+  }
+
+  private void publishPose(String group, RobotPoseEstimate estimate) {
+    String prefix = DASH_PREFIX + group;
+    if (estimate.isValid) {
+      Dashboard.log(prefix + "X (ft)", Units.metersToFeet(estimate.pose.getX()));
+      Dashboard.log(prefix + "Y (ft)", Units.metersToFeet(estimate.pose.getY()));
+      Dashboard.log(prefix + "Theta (deg)", Units.radToDeg(estimate.pose.getRotation().getZ()));
+    } else {
+      Dashboard.log(prefix + "X (ft)", 0.0);
+      Dashboard.log(prefix + "Y (ft)", 0.0);
+      Dashboard.log(prefix + "Theta (deg)", 0.0);
     }
+  }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // update — called every loop from RobotContainer.updateCalibrationTab()
-    // ─────────────────────────────────────────────────────────────────────────
+  // ─────────────────────────────────────────────────────────────────────────
+  // Tag table — published to NetworkTables for Glass
+  // ─────────────────────────────────────────────────────────────────────────
 
-    public void update() {
-        toleranceInches = toleranceTunable.get();
-        updateBottomStrip();
-        updateTagTable();
-        checkGenerateButton();
-    }
+  private void updateTagTable() {
+    var readings = vision.getTagReadings();
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Bottom strip updates
-    // ─────────────────────────────────────────────────────────────────────────
+    readings.forEach(
+        (tagId, byCamera) -> {
+          var frontReading = byCamera.get(VisionConstants.FRONT_CAMERA_NAME);
+          var rearReading = byCamera.get(VisionConstants.REAR_CAMERA_NAME);
+          if (frontReading == null || rearReading == null) return;
 
-    private void updateBottomStrip() {
-        publishPose("Blended POSE/",   vision.getBestPose());
-        publishPose("Front Cam POSE/", vision.getFrontPose());
-        publishPose("Rear Cam POSE/",  vision.getRearPose());
-    }
+          String frontRec = computeRecommendation(frontReading, rearReading, "front");
+          String rearRec = computeRecommendation(rearReading, frontReading, "rear");
+          String blendRec =
+              computeBlendRecommendation(frontReading, rearReading, frontRec, rearRec);
 
-    private void publishPose(String group, RobotPoseEstimate estimate) {
-        String prefix = DASH_PREFIX + group;
-        if (estimate.isValid) {
-            Dashboard.log(prefix + "X (ft)",      Units.metersToFeet(estimate.pose.getX()));
-            Dashboard.log(prefix + "Y (ft)",      Units.metersToFeet(estimate.pose.getY()));
-            Dashboard.log(prefix + "Theta (deg)", Units.radToDeg(estimate.pose.getRotation().getZ()));
-        } else {
-            Dashboard.log(prefix + "X (ft)",      0.0);
-            Dashboard.log(prefix + "Y (ft)",      0.0);
-            Dashboard.log(prefix + "Theta (deg)", 0.0);
-        }
-    }
+          boolean ignored = AprilTagIgnore.shouldIgnore(tagId);
+          String ignoredStr =
+              ignored
+                  ? "YES (" + AprilTagIgnore.getIgnoreMap().getOrDefault(tagId, "?") + ")"
+                  : "no";
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Tag table — published to NetworkTables for Glass
-    // ─────────────────────────────────────────────────────────────────────────
+          NetworkTable tagEntry = tagTable.getSubTable("Tag_" + tagId);
 
-    private void updateTagTable() {
-        var readings = vision.getTagReadings();
+          writeTagRow(
+              tagEntry.getSubTable("Cam1_Front"), frontReading, frontRec, ignoredStr, tagId);
+          writeTagRow(tagEntry.getSubTable("Cam2_Rear"), rearReading, rearRec, ignoredStr, tagId);
+          writeBlendRow(
+              tagEntry.getSubTable("Blend"), frontReading, rearReading, blendRec, ignoredStr);
 
-        readings.forEach((tagId, byCamera) -> {
-            var frontReading = byCamera.get(VisionConstants.FRONT_CAMERA_NAME);
-            var rearReading  = byCamera.get(VisionConstants.REAR_CAMERA_NAME);
-            if (frontReading == null || rearReading == null) return;
-
-            String frontRec = computeRecommendation(frontReading, rearReading, "front");
-            String rearRec  = computeRecommendation(rearReading,  frontReading, "rear");
-            String blendRec = computeBlendRecommendation(
-                frontReading, rearReading, frontRec, rearRec);
-
-            boolean ignored    = AprilTagIgnore.shouldIgnore(tagId);
-            String  ignoredStr = ignored
-                ? "YES (" + AprilTagIgnore.getIgnoreMap().getOrDefault(tagId, "?") + ")"
-                : "no";
-
-            NetworkTable tagEntry = tagTable.getSubTable("Tag_" + tagId);
-
-            writeTagRow(tagEntry.getSubTable("Cam1_Front"),
-                frontReading, frontRec, ignoredStr, tagId);
-            writeTagRow(tagEntry.getSubTable("Cam2_Rear"),
-                rearReading, rearRec, ignoredStr, tagId);
-            writeBlendRow(tagEntry.getSubTable("Blend"),
-                frontReading, rearReading, blendRec, ignoredStr);
-
-            updateOffsetInputs(tagId, frontRec, frontReading, rearReading);
+          updateOffsetInputs(tagId, frontRec, frontReading, rearReading);
         });
+  }
+
+  private void writeTagRow(
+      NetworkTable row,
+      VisionSubsystem.TagReading reading,
+      String recommendation,
+      String ignored,
+      int tagId) {
+    row.getEntry("TagID").setInteger(tagId);
+    row.getEntry("Ignored").setString(ignored);
+    row.getEntry("Camera").setString(reading.cameraName());
+    row.getEntry("Visible").setBoolean(reading.visible());
+    row.getEntry("Baseline X (ft)").setDouble(Units.metersToFeet(reading.baselinePose().getX()));
+    row.getEntry("Baseline Y (ft)").setDouble(Units.metersToFeet(reading.baselinePose().getY()));
+    row.getEntry("Recommendation").setString(recommendation);
+
+    if (reading.visible()) {
+      row.getEntry("Read X (ft)")
+          .setDouble(
+              reading.readPose() != null ? Units.metersToFeet(reading.readPose().getX()) : 0);
+      row.getEntry("Read Y (ft)")
+          .setDouble(
+              reading.readPose() != null ? Units.metersToFeet(reading.readPose().getY()) : 0);
+      row.getEntry("Delta X (in)").setDouble(reading.deltaXInches());
+      row.getEntry("Delta Y (in)").setDouble(reading.deltaYInches());
+      row.getEntry("Delta Z (in)").setDouble(reading.deltaZInches());
+      row.getEntry("Delta Yaw (deg)").setDouble(reading.deltaYawDeg());
+      row.getEntry("Ambiguity").setDouble(reading.ambiguity());
+    } else {
+      row.getEntry("Read X (ft)").setString("N/A");
+      row.getEntry("Read Y (ft)").setString("N/A");
+      row.getEntry("Delta X (in)").setString("N/A");
+      row.getEntry("Delta Y (in)").setString("N/A");
+      row.getEntry("Delta Z (in)").setString("N/A");
+      row.getEntry("Delta Yaw (deg)").setString("N/A");
+      row.getEntry("Ambiguity").setString("N/A");
     }
+  }
 
-    private void writeTagRow(NetworkTable row, VisionSubsystem.TagReading reading,
-                              String recommendation, String ignored, int tagId) {
-        row.getEntry("TagID").setInteger(tagId);
-        row.getEntry("Ignored").setString(ignored);
-        row.getEntry("Camera").setString(reading.cameraName());
-        row.getEntry("Visible").setBoolean(reading.visible());
-        row.getEntry("Baseline X (ft)").setDouble(
-            Units.metersToFeet(reading.baselinePose().getX()));
-        row.getEntry("Baseline Y (ft)").setDouble(
-            Units.metersToFeet(reading.baselinePose().getY()));
-        row.getEntry("Recommendation").setString(recommendation);
+  private void writeBlendRow(
+      NetworkTable row,
+      VisionSubsystem.TagReading front,
+      VisionSubsystem.TagReading rear,
+      String recommendation,
+      String ignored) {
+    row.getEntry("Camera").setString("Blend");
+    row.getEntry("Ignored").setString(ignored);
+    row.getEntry("Recommendation").setString(recommendation);
 
-        if (reading.visible()) {
-            row.getEntry("Read X (ft)").setDouble(
-                reading.readPose() != null ? Units.metersToFeet(reading.readPose().getX()) : 0);
-            row.getEntry("Read Y (ft)").setDouble(
-                reading.readPose() != null ? Units.metersToFeet(reading.readPose().getY()) : 0);
-            row.getEntry("Delta X (in)").setDouble(reading.deltaXInches());
-            row.getEntry("Delta Y (in)").setDouble(reading.deltaYInches());
-            row.getEntry("Delta Z (in)").setDouble(reading.deltaZInches());
-            row.getEntry("Delta Yaw (deg)").setDouble(reading.deltaYawDeg());
-            row.getEntry("Ambiguity").setDouble(reading.ambiguity());
-        } else {
-            row.getEntry("Read X (ft)").setString("N/A");
-            row.getEntry("Read Y (ft)").setString("N/A");
-            row.getEntry("Delta X (in)").setString("N/A");
-            row.getEntry("Delta Y (in)").setString("N/A");
-            row.getEntry("Delta Z (in)").setString("N/A");
-            row.getEntry("Delta Yaw (deg)").setString("N/A");
-            row.getEntry("Ambiguity").setString("N/A");
-        }
+    if (front.visible() && rear.visible()) {
+      row.getEntry("Delta X (in)").setDouble((front.deltaXInches() + rear.deltaXInches()) / 2.0);
+      row.getEntry("Delta Y (in)").setDouble((front.deltaYInches() + rear.deltaYInches()) / 2.0);
+      row.getEntry("Ambiguity").setDouble(Math.min(front.ambiguity(), rear.ambiguity()));
+    } else if (front.visible()) {
+      row.getEntry("Delta X (in)").setDouble(front.deltaXInches());
+      row.getEntry("Delta Y (in)").setDouble(front.deltaYInches());
+      row.getEntry("Ambiguity").setDouble(front.ambiguity());
+    } else if (rear.visible()) {
+      row.getEntry("Delta X (in)").setDouble(rear.deltaXInches());
+      row.getEntry("Delta Y (in)").setDouble(rear.deltaYInches());
+      row.getEntry("Ambiguity").setDouble(rear.ambiguity());
+    } else {
+      row.getEntry("Delta X (in)").setString("N/A");
+      row.getEntry("Delta Y (in)").setString("N/A");
+      row.getEntry("Ambiguity").setString("N/A");
     }
+  }
 
-    private void writeBlendRow(NetworkTable row,
-                                VisionSubsystem.TagReading front,
-                                VisionSubsystem.TagReading rear,
-                                String recommendation, String ignored) {
-        row.getEntry("Camera").setString("Blend");
-        row.getEntry("Ignored").setString(ignored);
-        row.getEntry("Recommendation").setString(recommendation);
+  // ─────────────────────────────────────────────────────────────────────────
+  // Recommendation logic
+  // ─────────────────────────────────────────────────────────────────────────
 
-        if (front.visible() && rear.visible()) {
-            row.getEntry("Delta X (in)").setDouble(
-                (front.deltaXInches() + rear.deltaXInches()) / 2.0);
-            row.getEntry("Delta Y (in)").setDouble(
-                (front.deltaYInches() + rear.deltaYInches()) / 2.0);
-            row.getEntry("Ambiguity").setDouble(
-                Math.min(front.ambiguity(), rear.ambiguity()));
-        } else if (front.visible()) {
-            row.getEntry("Delta X (in)").setDouble(front.deltaXInches());
-            row.getEntry("Delta Y (in)").setDouble(front.deltaYInches());
-            row.getEntry("Ambiguity").setDouble(front.ambiguity());
-        } else if (rear.visible()) {
-            row.getEntry("Delta X (in)").setDouble(rear.deltaXInches());
-            row.getEntry("Delta Y (in)").setDouble(rear.deltaYInches());
-            row.getEntry("Ambiguity").setDouble(rear.ambiguity());
-        } else {
-            row.getEntry("Delta X (in)").setString("N/A");
-            row.getEntry("Delta Y (in)").setString("N/A");
-            row.getEntry("Ambiguity").setString("N/A");
-        }
+  private String computeRecommendation(
+      VisionSubsystem.TagReading thisCamera,
+      VisionSubsystem.TagReading otherCamera,
+      String whichCam) {
+
+    if (!thisCamera.visible()) return "Tag not visible";
+
+    double thisMag = magnitude(thisCamera.deltaXInches(), thisCamera.deltaYInches());
+    double otherMag =
+        otherCamera.visible()
+            ? magnitude(otherCamera.deltaXInches(), otherCamera.deltaYInches())
+            : -1;
+
+    if (thisMag <= toleranceInches) return "Within tolerance — no action";
+
+    boolean bothVisible = otherMag >= 0;
+
+    if (bothVisible) {
+      double disagreement = Math.abs(thisMag - otherMag);
+      if (disagreement > toleranceInches) {
+        return String.format(
+            "Check %s cam transform (%.1f\" vs %.1f\")", whichCam, thisMag, otherMag);
+      } else {
+        return String.format("Apply field offset (both cams off by ~%.1f\")", thisMag);
+      }
+    } else {
+      if (thisMag > toleranceInches * 3) {
+        return String.format(
+            "Large error (%.1f\") — check %s cam transform first", thisMag, whichCam);
+      } else {
+        return String.format("Consider field offset (%.1f\") — verify with other cam", thisMag);
+      }
     }
+  }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Recommendation logic
-    // ─────────────────────────────────────────────────────────────────────────
+  private String computeBlendRecommendation(
+      VisionSubsystem.TagReading front,
+      VisionSubsystem.TagReading rear,
+      String frontRec,
+      String rearRec) {
 
-    private String computeRecommendation(
-            VisionSubsystem.TagReading thisCamera,
-            VisionSubsystem.TagReading otherCamera,
-            String whichCam) {
+    if (!front.visible() && !rear.visible()) return "No cameras see this tag";
+    if (!front.visible()) return rearRec;
+    if (!rear.visible()) return frontRec;
 
-        if (!thisCamera.visible()) return "Tag not visible";
+    double frontMag = magnitude(front.deltaXInches(), front.deltaYInches());
+    double rearMag = magnitude(rear.deltaXInches(), rear.deltaYInches());
+    return frontMag >= rearMag ? frontRec : rearRec;
+  }
 
-        double thisMag  = magnitude(thisCamera.deltaXInches(), thisCamera.deltaYInches());
-        double otherMag = otherCamera.visible()
-            ? magnitude(otherCamera.deltaXInches(), otherCamera.deltaYInches()) : -1;
+  private double magnitude(double x, double y) {
+    return Math.hypot(x, y);
+  }
 
-        if (thisMag <= toleranceInches) return "Within tolerance — no action";
+  // ─────────────────────────────────────────────────────────────────────────
+  // Offset input fields
+  // ─────────────────────────────────────────────────────────────────────────
 
-        boolean bothVisible = otherMag >= 0;
+  private void updateOffsetInputs(
+      int tagId,
+      String recommendation,
+      VisionSubsystem.TagReading front,
+      VisionSubsystem.TagReading rear) {
+    if (!recommendation.contains("offset")) return;
 
-        if (bothVisible) {
-            double disagreement = Math.abs(thisMag - otherMag);
-            if (disagreement > toleranceInches) {
-                return String.format("Check %s cam transform (%.1f\" vs %.1f\")",
-                    whichCam, thisMag, otherMag);
-            } else {
-                return String.format(
-                    "Apply field offset (both cams off by ~%.1f\")", thisMag);
-            }
-        } else {
-            if (thisMag > toleranceInches * 3) {
-                return String.format(
-                    "Large error (%.1f\") — check %s cam transform first",
-                    thisMag, whichCam);
-            } else {
-                return String.format(
-                    "Consider field offset (%.1f\") — verify with other cam", thisMag);
-            }
-        }
-    }
-
-    private String computeBlendRecommendation(
-            VisionSubsystem.TagReading front,
-            VisionSubsystem.TagReading rear,
-            String frontRec, String rearRec) {
-
-        if (!front.visible() && !rear.visible()) return "No cameras see this tag";
-        if (!front.visible()) return rearRec;
-        if (!rear.visible())  return frontRec;
-
-        double frontMag = magnitude(front.deltaXInches(), front.deltaYInches());
-        double rearMag  = magnitude(rear.deltaXInches(),  rear.deltaYInches());
-        return frontMag >= rearMag ? frontRec : rearRec;
-    }
-
-    private double magnitude(double x, double y) { return Math.hypot(x, y); }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // Offset input fields
-    // ─────────────────────────────────────────────────────────────────────────
-
-    private void updateOffsetInputs(int tagId, String recommendation,
-                                     VisionSubsystem.TagReading front,
-                                     VisionSubsystem.TagReading rear) {
-        if (!recommendation.contains("offset")) return;
-
-        Dashboard.TunableNumber[] entries = offsetInputs.computeIfAbsent(tagId, id -> {
-            String prefix = DASH_PREFIX + "Tag " + id + " Offset Input/";
-            return new Dashboard.TunableNumber[] {
-                Dashboard.tunable(prefix + "X offset (in)",    0.0),
-                Dashboard.tunable(prefix + "Y offset (in)",    0.0),
-                Dashboard.tunable(prefix + "Z offset (in)",    0.0),
+    Dashboard.TunableNumber[] entries =
+        offsetInputs.computeIfAbsent(
+            tagId,
+            id -> {
+              String prefix = DASH_PREFIX + "Tag " + id + " Offset Input/";
+              return new Dashboard.TunableNumber[] {
+                Dashboard.tunable(prefix + "X offset (in)", 0.0),
+                Dashboard.tunable(prefix + "Y offset (in)", 0.0),
+                Dashboard.tunable(prefix + "Z offset (in)", 0.0),
                 Dashboard.tunable(prefix + "Yaw offset (deg)", 0.0),
-            };
-        });
+              };
+            });
 
-        // Pre-populate with negated average delta as suggested correction
-        double suggestX = 0, suggestY = 0;
-        if (front.visible() && rear.visible()) {
-            suggestX = -(front.deltaXInches() + rear.deltaXInches()) / 2.0;
-            suggestY = -(front.deltaYInches() + rear.deltaYInches()) / 2.0;
-        } else if (front.visible()) {
-            suggestX = -front.deltaXInches();
-            suggestY = -front.deltaYInches();
-        } else if (rear.visible()) {
-            suggestX = -rear.deltaXInches();
-            suggestY = -rear.deltaYInches();
-        }
-
-        entries[0].set(suggestX);
-        entries[1].set(suggestY);
-
-        // Apply if user has entered non-zero values
-        double xIn  = entries[0].get();
-        double yIn  = entries[1].get();
-        double zIn  = entries[2].get();
-        double yDeg = entries[3].get();
-
-        if (Math.abs(xIn) > 0.01 || Math.abs(yIn) > 0.01 ||
-            Math.abs(zIn) > 0.01 || Math.abs(yDeg) > 0.01) {
-            vision.setTagOffset(tagId, xIn, yIn, zIn, 0, 0, yDeg);
-        }
+    // Pre-populate with negated average delta as suggested correction
+    double suggestX = 0, suggestY = 0;
+    if (front.visible() && rear.visible()) {
+      suggestX = -(front.deltaXInches() + rear.deltaXInches()) / 2.0;
+      suggestY = -(front.deltaYInches() + rear.deltaYInches()) / 2.0;
+    } else if (front.visible()) {
+      suggestX = -front.deltaXInches();
+      suggestY = -front.deltaYInches();
+    } else if (rear.visible()) {
+      suggestX = -rear.deltaXInches();
+      suggestY = -rear.deltaYInches();
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Generate offsets file button
-    // ─────────────────────────────────────────────────────────────────────────
+    entries[0].set(suggestX);
+    entries[1].set(suggestY);
 
-    private void checkGenerateButton() {
-        if (generateButton.get()) {
-            vision.generateOffsetsOutput();
-            generateButton.set(false);
-            Dashboard.log("FieldCal/Tab/GenerateStatus",
-                "Generated — check Documents/FieldCalibration/");
-        }
+    // Apply if user has entered non-zero values
+    double xIn = entries[0].get();
+    double yIn = entries[1].get();
+    double zIn = entries[2].get();
+    double yDeg = entries[3].get();
+
+    if (Math.abs(xIn) > 0.01
+        || Math.abs(yIn) > 0.01
+        || Math.abs(zIn) > 0.01
+        || Math.abs(yDeg) > 0.01) {
+      vision.setTagOffset(tagId, xIn, yIn, zIn, 0, 0, yDeg);
     }
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // Generate offsets file button
+  // ─────────────────────────────────────────────────────────────────────────
+
+  private void checkGenerateButton() {
+    if (generateButton.get()) {
+      vision.generateOffsetsOutput();
+      generateButton.set(false);
+      Dashboard.log("FieldCal/Tab/GenerateStatus", "Generated — check Documents/FieldCalibration/");
+    }
+  }
 }

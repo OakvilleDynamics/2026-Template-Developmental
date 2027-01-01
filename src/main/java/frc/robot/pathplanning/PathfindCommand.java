@@ -2,162 +2,160 @@ package frc.robot.pathplanning;
 
 import com.pathplanner.lib.auto.AutoBuilder;
 import com.pathplanner.lib.path.PathConstraints;
-
-import org.wpilib.math.geometry.Pose2d;
-import org.wpilib.util.Alert;
-import org.wpilib.system.Timer;
-import org.wpilib.command2.Command;
-import org.wpilib.command2.CommandScheduler;
-
+import frc.lib.util.RobotLogger;
 import frc.robot.constants.PathPlannerConstants;
 import frc.robot.subsystems.swerveDrive.SwerveDrive;
 import frc.robot.subsystems.vision.VisionSubsystem;
-import frc.lib.util.RobotLogger;
-
 import java.util.function.Supplier;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.CommandScheduler;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.system.Timer;
+import org.wpilib.util.Alert;
 
 /**
- * On-the-fly pathfinding to a field target pose using PathPlanner's AD* algorithm.
- * Requires SwerveDrive — interrupts TeleopDrive on schedule, restores it on end.
+ * On-the-fly pathfinding to a field target pose using PathPlanner's AD* algorithm. Requires
+ * SwerveDrive — interrupts TeleopDrive on schedule, restores it on end.
  *
  * <h2>Usage</h2>
  *
- * <p>Bind with .whileTrue() in RobotContainer. Button release ends the command and
- * the scheduler automatically resumes TeleopDrive as the default command.
+ * <p>Bind with .whileTrue() in RobotContainer. Button release ends the command and the scheduler
+ * automatically resumes TeleopDrive as the default command.
  *
  * <h2>Two-phase navigation</h2>
  *
- * <p>Currently uses pathfindToPose() — AD* on-the-fly pathfinding only.
- * TODO: switch to pathfindThenFollowPath() once final-approach .path files are
- * authored in the PathPlanner GUI for each scoring position. The path file name
- * should match the FieldTargets key (e.g. "speaker.path").
+ * <p>Currently uses pathfindToPose() — AD* on-the-fly pathfinding only. TODO: switch to
+ * pathfindThenFollowPath() once final-approach .path files are authored in the PathPlanner GUI for
+ * each scoring position. The path file name should match the FieldTargets key (e.g.
+ * "speaker.path").
  *
  * <h2>Vision staleness</h2>
  *
- * <p>At initialize(), checks whether the most recent accepted vision pose is fresh.
- * If stale (older than VISION_STALENESS_THRESHOLD_S), raises a dashboard Alert.
- * The command still runs — odometry-only navigation is acceptable, just flagged.
+ * <p>At initialize(), checks whether the most recent accepted vision pose is fresh. If stale (older
+ * than VISION_STALENESS_THRESHOLD_S), raises a dashboard Alert. The command still runs —
+ * odometry-only navigation is acceptable, just flagged.
  *
  * <h2>Alliance zone exclusions</h2>
  *
- * <p>Dynamic obstacle polygons from PathPlannerConstants.ALLIANCE_ZONE_EXCLUSIONS
- * are injected at initialize(). Currently an empty list — populate in
- * PathPlannerConstants.java once 2026 field zone geometry is published.
+ * <p>Dynamic obstacle polygons from PathPlannerConstants.ALLIANCE_ZONE_EXCLUSIONS are injected at
+ * initialize(). Currently an empty list — populate in PathPlannerConstants.java once 2026 field
+ * zone geometry is published.
  */
 public class PathfindCommand extends Command {
 
-    private final SwerveDrive     drive;
-    private final VisionSubsystem vision;
-    private final Supplier<Pose2d> targetSupplier;
+  private final SwerveDrive drive;
+  private final VisionSubsystem vision;
+  private final Supplier<Pose2d> targetSupplier;
 
-    private final PathConstraints constraints = new PathConstraints(
-        PathPlannerConstants.MAX_PATH_VEL_MPS,
-        PathPlannerConstants.MAX_PATH_ACCEL_MPS2,
-        PathPlannerConstants.MAX_PATH_ANG_VEL_RADPS,
-        PathPlannerConstants.MAX_PATH_ANG_ACCEL_RADPS2
-    );
+  private final PathConstraints constraints =
+      new PathConstraints(
+          PathPlannerConstants.MAX_PATH_VEL_MPS,
+          PathPlannerConstants.MAX_PATH_ACCEL_MPS2,
+          PathPlannerConstants.MAX_PATH_ANG_VEL_RADPS,
+          PathPlannerConstants.MAX_PATH_ANG_ACCEL_RADPS2);
 
-    private Command pathfinder = null;
-    private boolean unavailable = false;
+  private Command pathfinder = null;
+  private boolean unavailable = false;
 
-    // Shown in the dashboard's alerts widget (Elastic: "Alerts" group).
-    // Static: alert ids must be unique, and there may be several PathfindCommands.
-    private static final Alert visionAlert =
-        new Alert("pathfindVisionStale", "Pathfinding: vision stale", Alert.Level.MEDIUM);
+  // Shown in the dashboard's alerts widget (Elastic: "Alerts" group).
+  // Static: alert ids must be unique, and there may be several PathfindCommands.
+  private static final Alert visionAlert =
+      new Alert("pathfindVisionStale", "Pathfinding: vision stale", Alert.Level.MEDIUM);
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Constructor
-    // ─────────────────────────────────────────────────────────────────────────
+  // ─────────────────────────────────────────────────────────────────────────
+  // Constructor
+  // ─────────────────────────────────────────────────────────────────────────
 
-    /**
-     * @param drive          SwerveDrive subsystem — declared as requirement
-     * @param vision         VisionSubsystem — read-only, for staleness check
-     * @param targetSupplier Supplies the target Pose2d at initialize() time
-     */
-    public PathfindCommand(SwerveDrive drive, VisionSubsystem vision,
-                           Supplier<Pose2d> targetSupplier) {
-        this.drive          = drive;
-        this.vision         = vision;
-        this.targetSupplier = targetSupplier;
-        addRequirements(drive);
+  /**
+   * @param drive SwerveDrive subsystem — declared as requirement
+   * @param vision VisionSubsystem — read-only, for staleness check
+   * @param targetSupplier Supplies the target Pose2d at initialize() time
+   */
+  public PathfindCommand(
+      SwerveDrive drive, VisionSubsystem vision, Supplier<Pose2d> targetSupplier) {
+    this.drive = drive;
+    this.vision = vision;
+    this.targetSupplier = targetSupplier;
+    addRequirements(drive);
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // Command lifecycle
+  // ─────────────────────────────────────────────────────────────────────────
+
+  @Override
+  public void initialize() {
+    // PathPlanner failed to load (see SwerveDrive.configureForAutoBuilder) — end immediately
+    if (!drive.isPathPlannerAvailable()) {
+      pathfinder = null;
+      unavailable = true;
+      return;
     }
+    unavailable = false;
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Command lifecycle
-    // ─────────────────────────────────────────────────────────────────────────
+    boolean visionStale = checkVisionStaleness();
+    RobotLogger.pathfindVisionStale.append(visionStale);
+    RobotLogger.pathfindActive.append(true);
 
-    @Override
-    public void initialize() {
-        // PathPlanner failed to load (see SwerveDrive.configureForAutoBuilder) — end immediately
-        if (!drive.isPathPlannerAvailable()) {
-            pathfinder = null;
-            unavailable = true;
-            return;
-        }
-        unavailable = false;
+    Pose2d target = targetSupplier.get();
+    RobotLogger.pathfindTargetX.append(target.getX());
+    RobotLogger.pathfindTargetY.append(target.getY());
+    RobotLogger.pathfindTargetHeadingDeg.append(target.getRotation().getDegrees());
 
-        boolean visionStale = checkVisionStaleness();
-        RobotLogger.pathfindVisionStale.append(visionStale);
-        RobotLogger.pathfindActive.append(true);
+    // TODO: replace pathfindToPose with pathfindThenFollowPath once
+    // final-approach .path files are authored in PathPlanner GUI.
+    pathfinder = AutoBuilder.pathfindToPose(target, constraints);
+    CommandScheduler.getInstance().schedule(pathfinder);
+  }
 
-        Pose2d target = targetSupplier.get();
-        RobotLogger.pathfindTargetX.append(target.getX());
-        RobotLogger.pathfindTargetY.append(target.getY());
-        RobotLogger.pathfindTargetHeadingDeg.append(target.getRotation().getDegrees());
+  @Override
+  public void execute() {
+    if (unavailable) return;
+    // PathPlanner drives the robot via the AutoBuilder lambdas registered in
+    // RobotContainer. Nothing to do here — isFinished() polls for completion.
+    Pose2d current = drive.getPose();
+    Pose2d target = targetSupplier.get();
+    RobotLogger.pathfindPoseErrorM.append(
+        current.getTranslation().getDistance(target.getTranslation()));
+  }
 
-        // TODO: replace pathfindToPose with pathfindThenFollowPath once
-        // final-approach .path files are authored in PathPlanner GUI.
-        pathfinder = AutoBuilder.pathfindToPose(target, constraints);
-        CommandScheduler.getInstance().schedule(pathfinder);
+  @Override
+  public void end(boolean interrupted) {
+    RobotLogger.pathfindActive.append(false);
+    RobotLogger.pathfindPoseErrorM.append(0.0);
+    if (pathfinder != null) {
+      pathfinder.cancel();
+      pathfinder = null;
     }
+    drive.stop();
+  }
 
-    @Override
-    public void execute() {
-        if (unavailable) return;
-        // PathPlanner drives the robot via the AutoBuilder lambdas registered in
-        // RobotContainer. Nothing to do here — isFinished() polls for completion.
-        Pose2d current = drive.getPose();
-        Pose2d target  = targetSupplier.get();
-        RobotLogger.pathfindPoseErrorM.append(
-            current.getTranslation().getDistance(target.getTranslation()));
+  @Override
+  public boolean isFinished() {
+    return unavailable || (pathfinder != null && !pathfinder.isScheduled());
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // Vision staleness check
+  // ─────────────────────────────────────────────────────────────────────────
+
+  /** Returns true if vision is stale or unavailable. */
+  private boolean checkVisionStaleness() {
+    if (!vision.hasValidPose()) {
+      visionAlert.setText("Pathfinding: no valid vision pose — running on odometry only");
+      visionAlert.set(true);
+      return true;
     }
-
-    @Override
-    public void end(boolean interrupted) {
-        RobotLogger.pathfindActive.append(false);
-        RobotLogger.pathfindPoseErrorM.append(0.0);
-        if (pathfinder != null) {
-            pathfinder.cancel();
-            pathfinder = null;
-        }
-        drive.stop();
+    double age = Timer.getTimestamp() - vision.getBestPose().timestampSecs;
+    if (age > PathPlannerConstants.VISION_STALENESS_THRESHOLD_S) {
+      visionAlert.setText(
+          String.format(
+              "Pathfinding: stale vision pose, %.2fs old (threshold %.2fs) — odometry only",
+              age, PathPlannerConstants.VISION_STALENESS_THRESHOLD_S));
+      visionAlert.set(true);
+      return true;
     }
-
-    @Override
-    public boolean isFinished() {
-        return unavailable || (pathfinder != null && !pathfinder.isScheduled());
-    }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // Vision staleness check
-    // ─────────────────────────────────────────────────────────────────────────
-
-    /** Returns true if vision is stale or unavailable. */
-    private boolean checkVisionStaleness() {
-        if (!vision.hasValidPose()) {
-            visionAlert.setText("Pathfinding: no valid vision pose — running on odometry only");
-            visionAlert.set(true);
-            return true;
-        }
-        double age = Timer.getTimestamp() - vision.getBestPose().timestampSecs;
-        if (age > PathPlannerConstants.VISION_STALENESS_THRESHOLD_S) {
-            visionAlert.setText(
-                String.format("Pathfinding: stale vision pose, %.2fs old (threshold %.2fs) — odometry only",
-                    age, PathPlannerConstants.VISION_STALENESS_THRESHOLD_S));
-            visionAlert.set(true);
-            return true;
-        }
-        visionAlert.set(false);
-        return false;
-    }
+    visionAlert.set(false);
+    return false;
+  }
 }
