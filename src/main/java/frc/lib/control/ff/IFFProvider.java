@@ -1,17 +1,17 @@
 package frc.lib.control.ff;
 
 /**
- * Functional interface for feed-forward voltage computations in MechanismUnit.
- * Used for both tier-2 (self-contained gravity/spring physics) and tier-3
- * (cross-system coupling that requires external subsystem state).
+ * Functional interface for feed-forward voltage computations in MechanismUnit. Used for both tier-2
+ * (self-contained gravity/spring physics) and tier-3 (cross-system coupling that requires external
+ * subsystem state).
  *
  * <h2>Unit contract</h2>
  *
  * <ul>
- *   <li>{@code positionDeg}: mechanism shaft position in degrees (after gear ratio)</li>
- *   <li>{@code velocityRps}: mechanism shaft velocity in rotations/second (signed)</li>
- *   <li>{@code accelRpss}: mechanism shaft acceleration in rotations/second² (signed)</li>
- *   <li>{@code return}: feed-forward voltage addend in volts</li>
+ *   <li>{@code positionDeg}: mechanism shaft position in degrees (after gear ratio)
+ *   <li>{@code velocityRps}: mechanism shaft velocity in rotations/second (signed)
+ *   <li>{@code accelRpss}: mechanism shaft acceleration in rotations/second² (signed)
+ *   <li>{@code return}: feed-forward voltage addend in volts
  * </ul>
  *
  * <h2>Tier-2 vs Tier-3</h2>
@@ -19,12 +19,11 @@ package frc.lib.control.ff;
  * <p>The type is the same for both tiers. The difference is what the lambda closes over:
  *
  * <ul>
- *   <li><b>Tier-2</b>: closes over nothing external — uses only the params provided.
- *       Example: arm gravity, spring pull, multi-stage elevator weight steps.</li>
- *   <li><b>Tier-3</b>: closes over other subsystem references captured at construction time
- *       in RobotContainer (where all subsystems exist).
- *       Example: gyroscopic resistance from a flywheel, elevator tilt from
- *       a rotating base, game-piece-count-dependent weight.</li>
+ *   <li><b>Tier-2</b>: closes over nothing external — uses only the params provided. Example: arm
+ *       gravity, spring pull, multi-stage elevator weight steps.
+ *   <li><b>Tier-3</b>: closes over other subsystem references captured at construction time in
+ *       RobotContainer (where all subsystems exist). Example: gyroscopic resistance from a
+ *       flywheel, elevator tilt from a rotating base, game-piece-count-dependent weight.
  * </ul>
  *
  * <h2>Example Tier-2 lambdas</h2>
@@ -83,27 +82,26 @@ package frc.lib.control.ff;
  *
  * <h2>Convenience factories</h2>
  *
- * <p>See MechanismConfig.armFF(), MechanismConfig.elevatorFF(), MechanismConfig.noFF()
- * for pre-built lambdas covering the most common cases.
+ * <p>See MechanismConfig.armFF(), MechanismConfig.elevatorFF(), MechanismConfig.noFF() for
+ * pre-built lambdas covering the most common cases.
  *
  * <h2>Thread safety</h2>
  *
- * <p>Both tier-2 and tier-3 lambdas are called exclusively from the robot periodic
- * thread (inside MechanismUnit.setVelocity() / setPosition()). No synchronization
- * is required as long as all callers remain on the same thread — which WPILib
- * CommandScheduler guarantees.
+ * <p>Both tier-2 and tier-3 lambdas are called exclusively from the robot periodic thread (inside
+ * MechanismUnit.setVelocity() / setPosition()). No synchronization is required as long as all
+ * callers remain on the same thread — which WPILib CommandScheduler guarantees.
  */
 @FunctionalInterface
 public interface IFFProvider {
 
-    /**
-     * Compute a feed-forward voltage addend for the current control cycle.
-     *
-     * @param positionDeg mechanism shaft position (degrees, after gear ratio applied)
-     * @param velocityRps mechanism shaft velocity (rotations/second, signed:
-     *                    positive = forward/up/out per mechanism convention)
-     * @param accelRpss   mechanism shaft acceleration (rotations/second², signed)
-     * @return            feed-forward voltage to add to the motor output command (volts)
-     */
-    double compute(double positionDeg, double velocityRps, double accelRpss);
+  /**
+   * Compute a feed-forward voltage addend for the current control cycle.
+   *
+   * @param positionDeg mechanism shaft position (degrees, after gear ratio applied)
+   * @param velocityRps mechanism shaft velocity (rotations/second, signed: positive =
+   *     forward/up/out per mechanism convention)
+   * @param accelRpss mechanism shaft acceleration (rotations/second², signed)
+   * @return feed-forward voltage to add to the motor output command (volts)
+   */
+  double compute(double positionDeg, double velocityRps, double accelRpss);
 }

@@ -2,7 +2,6 @@ package frc.lib.util;
 
 import java.util.HashMap;
 import java.util.Map;
-
 import org.wpilib.telemetry.Telemetry;
 import org.wpilib.telemetry.TelemetryLoggable;
 import org.wpilib.tunable.TunableBoolean;
@@ -34,58 +33,78 @@ import org.wpilib.tunable.Tunables;
 /// value — Tunables allows only one registration per key.
 public final class Dashboard {
 
-    private Dashboard() {}
+  private Dashboard() {}
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // View-only values
-    // ─────────────────────────────────────────────────────────────────────────
+  // ─────────────────────────────────────────────────────────────────────────
+  // View-only values
+  // ─────────────────────────────────────────────────────────────────────────
 
-    public static void log(String key, double value)  { Telemetry.log(key, value); }
-    public static void log(String key, boolean value) { Telemetry.log(key, value); }
-    public static void log(String key, String value)  { Telemetry.log(key, value); }
+  public static void log(String key, double value) {
+    Telemetry.log(key, value);
+  }
 
-    /// Publish a structured value (e.g. a dashboard widget) under `key`.
-    /// Telemetry is a snapshot, so call this every loop, not once.
-    public static void log(String key, TelemetryLoggable value) { Telemetry.log(key, value); }
+  public static void log(String key, boolean value) {
+    Telemetry.log(key, value);
+  }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Live-editable values
-    // ─────────────────────────────────────────────────────────────────────────
+  public static void log(String key, String value) {
+    Telemetry.log(key, value);
+  }
 
-    private static final Map<String, TunableNumber> numbers = new HashMap<>();
-    private static final Map<String, TunableToggle> toggles = new HashMap<>();
+  /// Publish a structured value (e.g. a dashboard widget) under `key`.
+  /// Telemetry is a snapshot, so call this every loop, not once.
+  public static void log(String key, TelemetryLoggable value) {
+    Telemetry.log(key, value);
+  }
 
-    /** Publish a number the operator can edit live, starting at {@code defaultValue}. */
-    public static TunableNumber tunable(String key, double defaultValue) {
-        return numbers.computeIfAbsent(key, k -> new TunableNumber(k, defaultValue));
+  // ─────────────────────────────────────────────────────────────────────────
+  // Live-editable values
+  // ─────────────────────────────────────────────────────────────────────────
+
+  private static final Map<String, TunableNumber> numbers = new HashMap<>();
+  private static final Map<String, TunableToggle> toggles = new HashMap<>();
+
+  /** Publish a number the operator can edit live, starting at {@code defaultValue}. */
+  public static TunableNumber tunable(String key, double defaultValue) {
+    return numbers.computeIfAbsent(key, k -> new TunableNumber(k, defaultValue));
+  }
+
+  /** Publish a boolean the operator can toggle live (e.g. a dashboard button). */
+  public static TunableToggle toggle(String key, boolean defaultValue) {
+    return toggles.computeIfAbsent(key, k -> new TunableToggle(k, defaultValue));
+  }
+
+  /** A live-editable number. get() returns the dashboard's current value. */
+  public static final class TunableNumber {
+    private final TunableDouble tunable;
+
+    private TunableNumber(String key, double defaultValue) {
+      tunable = Tunables.addDouble(key, defaultValue);
     }
 
-    /** Publish a boolean the operator can toggle live (e.g. a dashboard button). */
-    public static TunableToggle toggle(String key, boolean defaultValue) {
-        return toggles.computeIfAbsent(key, k -> new TunableToggle(k, defaultValue));
+    public double get() {
+      return tunable.get();
     }
 
-    /** A live-editable number. get() returns the dashboard's current value. */
-    public static final class TunableNumber {
-        private final TunableDouble tunable;
+    public void set(double v) {
+      tunable.set(v);
+    }
+  }
 
-        private TunableNumber(String key, double defaultValue) {
-            tunable = Tunables.addDouble(key, defaultValue);
-        }
+  /** A live-editable boolean. get() returns the dashboard's current value. */
+  public static final class TunableToggle {
+    private final TunableBoolean tunable;
 
-        public double get()           { return tunable.get(); }
-        public void   set(double v)   { tunable.set(v); }
+    private TunableToggle(String key, boolean defaultValue) {
+      tunable = Tunables.addBoolean(key, defaultValue);
     }
 
-    /** A live-editable boolean. get() returns the dashboard's current value. */
-    public static final class TunableToggle {
-        private final TunableBoolean tunable;
-
-        private TunableToggle(String key, boolean defaultValue) {
-            tunable = Tunables.addBoolean(key, defaultValue);
-        }
-
-        public boolean get()          { return tunable.get(); }
-        public void    set(boolean v) { tunable.set(v); }
+    public boolean get() {
+      return tunable.get();
     }
+
+    public void set(boolean v) {
+      tunable.set(v);
+    }
+  }
 }

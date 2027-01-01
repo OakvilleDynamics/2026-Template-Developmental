@@ -5,68 +5,66 @@ import com.pathplanner.lib.config.ModuleConfig;
 import com.pathplanner.lib.config.PIDConstants;
 import com.pathplanner.lib.config.RobotConfig;
 import com.pathplanner.lib.controllers.PPHolonomicDriveController;
-
-import org.wpilib.math.linalg.MatBuilder;
-import org.wpilib.math.util.Nat;
+import frc.lib.hardware.gyro.IGyroIO;
+import frc.lib.mechanisms.shooter.IAimDriveState;
+import frc.lib.swerve.DriveInput;
+import frc.lib.swerve.DriveOdometryState;
+import frc.lib.swerve.SwerveModule;
+import frc.lib.util.Dashboard;
+import frc.lib.util.RobotLogger;
+import frc.lib.util.Units;
+import frc.robot.constants.PathPlannerConstants;
+import frc.robot.constants.SwerveConstants;
+import frc.robot.constants.VisionConstants;
+import org.wpilib.command2.SubsystemBase;
+import org.wpilib.driverstation.Alliance;
+import org.wpilib.driverstation.DriverStationErrors;
+import org.wpilib.driverstation.MatchState;
+import org.wpilib.driverstation.RobotState;
 import org.wpilib.math.controller.PIDController;
 import org.wpilib.math.estimator.SwerveDrivePoseEstimator;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.geometry.Translation2d;
 import org.wpilib.math.kinematics.*;
+import org.wpilib.math.linalg.MatBuilder;
 import org.wpilib.math.system.DCMotor;
+import org.wpilib.math.util.Nat;
+import org.wpilib.system.Timer;
 import org.wpilib.telemetry.TelemetryLoggable;
 import org.wpilib.telemetry.TelemetryTable;
-
 import org.wpilib.util.Alert;
-import org.wpilib.driverstation.Alliance;
-import org.wpilib.driverstation.DriverStationErrors;
-import org.wpilib.driverstation.MatchState;
-import org.wpilib.driverstation.RobotState;
-import org.wpilib.system.Timer;
-import frc.lib.util.Dashboard;
-import org.wpilib.command2.SubsystemBase;
-import frc.robot.constants.PathPlannerConstants;
-import frc.robot.constants.SwerveConstants;
-import frc.robot.constants.VisionConstants;
-import frc.lib.util.RobotLogger;
-import frc.lib.hardware.gyro.IGyroIO;
-import frc.lib.mechanisms.shooter.IAimDriveState;
-import frc.lib.swerve.DriveInput;
-import frc.lib.swerve.DriveOdometryState;
-import frc.lib.swerve.SwerveModule;
-import frc.lib.util.Units;
 
 /**
- * Owns the four swerve modules and IMU. The only way to move the robot
- * is through drive(), drivePointAt(), lockWheelsX(), or stop().
+ * Owns the four swerve modules and IMU. The only way to move the robot is through drive(),
+ * drivePointAt(), lockWheelsX(), or stop().
  *
  * <h2>Constructor geometry inputs (all in inches)</h2>
  *
  * <ul>
- *   <li>{@code wheelBaseInches} ({@code double[2] {x, y}}) — wheel steering axis center-to-center</li>
- *   <li>{@code frameInches} ({@code double[2] {x, y}}) — outer frame, no bumpers</li>
- *   <li>{@code bumperInches} ({@code double[2] {x, y}}) — outer dimensions with bumpers</li>
- *   <li>{@code wheelDiamInches} ({@code double}) — drive wheel diameter</li>
- *   <li>{@code headingPID} ({@code double[3] {kP, kI, kD}}) — point-at-target heading controller</li>
+ *   <li>{@code wheelBaseInches} ({@code double[2] {x, y}}) — wheel steering axis center-to-center
+ *   <li>{@code frameInches} ({@code double[2] {x, y}}) — outer frame, no bumpers
+ *   <li>{@code bumperInches} ({@code double[2] {x, y}}) — outer dimensions with bumpers
+ *   <li>{@code wheelDiamInches} ({@code double}) — drive wheel diameter
+ *   <li>{@code headingPID} ({@code double[3] {kP, kI, kD}}) — point-at-target heading controller
  * </ul>
  *
  * <p>All values converted to meters internally on entry.
  *
  * <h2>Geometry query</h2>
  *
- * <p>getDimension(String key) — "wheel-base", "frame-perimeter", "bumper-perimeter"
- * Returns DimensionResult with .inches[] and .meters[] fields.
+ * <p>getDimension(String key) — "wheel-base", "frame-perimeter", "bumper-perimeter" Returns
+ * DimensionResult with .inches[] and .meters[] fields.
  *
  * <h2>Odometry state</h2>
  *
- * <p>getOdometryState() — returns DriveOdometryState updated every loop.
- * Three buckets: encoderState, imuState, blendedState.
+ * <p>getOdometryState() — returns DriveOdometryState updated every loop. Three buckets:
+ * encoderState, imuState, blendedState.
  *
  * <h2>Point-at-target</h2>
  *
- * <p>drivePointAt() — driver controls translation, heading PID controls omega.
- * Target in feet, offset in degrees. futureStatePoseM = null uses odometry.
+ * <p>drivePointAt() — driver controls translation, heading PID controls omega. Target in feet,
+ * offset in degrees. futureStatePoseM = null uses odometry.
  *
  * <h2>X-lock</h2>
  *
@@ -74,739 +72,803 @@ import frc.lib.util.Units;
  */
 public class SwerveDrive extends SubsystemBase implements IAimDriveState {
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Geometry query result — carries both unit systems
-    // ─────────────────────────────────────────────────────────────────────────
+  // ─────────────────────────────────────────────────────────────────────────
+  // Geometry query result — carries both unit systems
+  // ─────────────────────────────────────────────────────────────────────────
 
-    public static class DimensionResult {
-        public final double[] inches;
-        public final double[] meters;
-        public DimensionResult(double xMeters, double yMeters) {
-            this.meters = new double[]{ xMeters, yMeters };
-            this.inches = new double[]{ Units.metersToInches(xMeters), Units.metersToInches(yMeters) };
-        }
+  public static class DimensionResult {
+    public final double[] inches;
+    public final double[] meters;
+
+    public DimensionResult(double xMeters, double yMeters) {
+      this.meters = new double[] {xMeters, yMeters};
+      this.inches = new double[] {Units.metersToInches(xMeters), Units.metersToInches(yMeters)};
     }
+  }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Geometry (stored in meters)
-    // ─────────────────────────────────────────────────────────────────────────
-    private final double[] wheelBaseM;
-    private final double[] framePerimeterM;
-    private final double[] bumperPerimeterM;
+  // ─────────────────────────────────────────────────────────────────────────
+  // Geometry (stored in meters)
+  // ─────────────────────────────────────────────────────────────────────────
+  private final double[] wheelBaseM;
+  private final double[] framePerimeterM;
+  private final double[] bumperPerimeterM;
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Hardware
-    // ─────────────────────────────────────────────────────────────────────────
-    private final SwerveModule[] modules;
-    private final IGyroIO gyro;
+  // ─────────────────────────────────────────────────────────────────────────
+  // Hardware
+  // ─────────────────────────────────────────────────────────────────────────
+  private final SwerveModule[] modules;
+  private final IGyroIO gyro;
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Kinematics and pose estimation
-    // ─────────────────────────────────────────────────────────────────────────
-    private final SwerveDriveKinematics    kinematics;
-    private final SwerveDrivePoseEstimator poseEstimator;
+  // ─────────────────────────────────────────────────────────────────────────
+  // Kinematics and pose estimation
+  // ─────────────────────────────────────────────────────────────────────────
+  private final SwerveDriveKinematics kinematics;
+  private final SwerveDrivePoseEstimator poseEstimator;
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Heading-lock PID
-    // ─────────────────────────────────────────────────────────────────────────
-    private final PIDController headingPID;
-    private boolean headingLockActive = false;
+  // ─────────────────────────────────────────────────────────────────────────
+  // Heading-lock PID
+  // ─────────────────────────────────────────────────────────────────────────
+  private final PIDController headingPID;
+  private boolean headingLockActive = false;
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Odometry state (updated every loop, readable anytime)
-    // ─────────────────────────────────────────────────────────────────────────
-    private volatile DriveOdometryState currentState = DriveOdometryState.zero();
+  // ─────────────────────────────────────────────────────────────────────────
+  // Odometry state (updated every loop, readable anytime)
+  // ─────────────────────────────────────────────────────────────────────────
+  private volatile DriveOdometryState currentState = DriveOdometryState.zero();
 
-    // Derivative tracking
-    private double prevLinVelMag = 0, prevLinVelX = 0, prevLinVelY = 0;
-    private double prevAngVel    = 0, prevImuAngVel = 0;
-    private double prevCorX = 0, prevCorY = 0;
-    private double prevCorVelX = 0, prevCorVelY = 0;
-    private double prevTimestamp = Timer.getTimestamp();
-    private Translation2d commandedCoR = new Translation2d();
+  // Derivative tracking
+  private double prevLinVelMag = 0, prevLinVelX = 0, prevLinVelY = 0;
+  private double prevAngVel = 0, prevImuAngVel = 0;
+  private double prevCorX = 0, prevCorY = 0;
+  private double prevCorVelX = 0, prevCorVelY = 0;
+  private double prevTimestamp = Timer.getTimestamp();
+  private Translation2d commandedCoR = new Translation2d();
 
-    // Blend weight (encoder vs IMU)
-    private double blendAlpha = SwerveConstants.ODOMETRY_BLEND_ALPHA;
+  // Blend weight (encoder vs IMU)
+  private double blendAlpha = SwerveConstants.ODOMETRY_BLEND_ALPHA;
 
-    // PathPlanner availability — see configureForAutoBuilder()
-    private boolean pathPlannerAvailable = false;
-    // Static: alert ids must be unique per process, and tests build several SwerveDrives.
-    private static final Alert pathPlannerAlert =
-        new Alert("pathPlannerUnavailable", "PathPlanner unavailable", Alert.Level.HIGH);
+  // PathPlanner availability — see configureForAutoBuilder()
+  private boolean pathPlannerAvailable = false;
+  // Static: alert ids must be unique per process, and tests build several SwerveDrives.
+  private static final Alert pathPlannerAlert =
+      new Alert("pathPlannerUnavailable", "PathPlanner unavailable", Alert.Level.HIGH);
 
-    // Dashboard tunables (under Drive/...)
-    private final Dashboard.TunableNumber headingKpTunable, headingKiTunable, headingKdTunable;
-    private final Dashboard.TunableNumber blendAlphaTunable;
+  // Dashboard tunables (under Drive/...)
+  private final Dashboard.TunableNumber headingKpTunable, headingKiTunable, headingKdTunable;
+  private final Dashboard.TunableNumber blendAlphaTunable;
 
-    // Last commanded speeds — captured in commandModules() for logging
-    private ChassisVelocities lastCommandedSpeeds = new ChassisVelocities();
+  // Last commanded speeds — captured in commandModules() for logging
+  private ChassisVelocities lastCommandedSpeeds = new ChassisVelocities();
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Pose history ring buffer — for game piece vision latency compensation
-    // ─────────────────────────────────────────────────────────────────────────
-    // At 50 Hz, 4 entries covers ~80 ms — enough for typical PhotonVision
-    // ML detection pipeline latency (20–60 ms).
-    private static final int POSE_HISTORY_SIZE     = 4;
-    private final Pose2d[]   poseHistory           = new Pose2d[POSE_HISTORY_SIZE];
-    private final double[]   poseHistoryTimestamps = new double[POSE_HISTORY_SIZE];
-    private int              poseHistoryHead       = 0;
+  // ─────────────────────────────────────────────────────────────────────────
+  // Pose history ring buffer — for game piece vision latency compensation
+  // ─────────────────────────────────────────────────────────────────────────
+  // At 50 Hz, 4 entries covers ~80 ms — enough for typical PhotonVision
+  // ML detection pipeline latency (20–60 ms).
+  private static final int POSE_HISTORY_SIZE = 4;
+  private final Pose2d[] poseHistory = new Pose2d[POSE_HISTORY_SIZE];
+  private final double[] poseHistoryTimestamps = new double[POSE_HISTORY_SIZE];
+  private int poseHistoryHead = 0;
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Constructor
-    // ─────────────────────────────────────────────────────────────────────────
+  // ─────────────────────────────────────────────────────────────────────────
+  // Constructor
+  // ─────────────────────────────────────────────────────────────────────────
 
-    /**
-     * @param modules          [FL, FR, BL, BR] — constructed in RobotContainer
-     * @param gyro             drivetrain IMU — constructed in RobotContainer
-     * @param wheelBaseInches double[2] { x, y } — steering axis spacing in INCHES
-     * @param frameInches      double[2] { x, y } — frame outer dimensions in INCHES
-     * @param bumperInches     double[2] { x, y } — bumper outer dimensions in INCHES
-     * @param wheelDiamInches  Drive wheel diameter in INCHES
-     * @param headingPID       double[3] { kP, kI, kD } — heading lock controller
-     */
-    public SwerveDrive(
-            SwerveModule[] modules,
-            IGyroIO gyro,
-            double[] wheelBaseInches,
-            double[] frameInches,
-            double[] bumperInches,
-            double wheelDiamInches,
-            double[] headingPID) {
+  /**
+   * @param modules [FL, FR, BL, BR] — constructed in RobotContainer
+   * @param gyro drivetrain IMU — constructed in RobotContainer
+   * @param wheelBaseInches double[2] { x, y } — steering axis spacing in INCHES
+   * @param frameInches double[2] { x, y } — frame outer dimensions in INCHES
+   * @param bumperInches double[2] { x, y } — bumper outer dimensions in INCHES
+   * @param wheelDiamInches Drive wheel diameter in INCHES
+   * @param headingPID double[3] { kP, kI, kD } — heading lock controller
+   */
+  public SwerveDrive(
+      SwerveModule[] modules,
+      IGyroIO gyro,
+      double[] wheelBaseInches,
+      double[] frameInches,
+      double[] bumperInches,
+      double wheelDiamInches,
+      double[] headingPID) {
 
-        this.modules = modules;
-        this.gyro    = gyro;
+    this.modules = modules;
+    this.gyro = gyro;
 
-        // Convert all geometry to meters on entry
-        this.wheelBaseM       = new double[]{ Units.inchesToMeters(wheelBaseInches[0]),
-                                              Units.inchesToMeters(wheelBaseInches[1]) };
-        this.framePerimeterM  = new double[]{ Units.inchesToMeters(frameInches[0]),
-                                              Units.inchesToMeters(frameInches[1]) };
-        this.bumperPerimeterM = new double[]{ Units.inchesToMeters(bumperInches[0]),
-                                              Units.inchesToMeters(bumperInches[1]) };
+    // Convert all geometry to meters on entry
+    this.wheelBaseM =
+        new double[] {
+          Units.inchesToMeters(wheelBaseInches[0]), Units.inchesToMeters(wheelBaseInches[1])
+        };
+    this.framePerimeterM =
+        new double[] {Units.inchesToMeters(frameInches[0]), Units.inchesToMeters(frameInches[1])};
+    this.bumperPerimeterM =
+        new double[] {Units.inchesToMeters(bumperInches[0]), Units.inchesToMeters(bumperInches[1])};
 
-        // Module positions derived from wheel base (center = 0,0)
-        Translation2d flPos = new Translation2d( wheelBaseM[0] / 2.0,  wheelBaseM[1] / 2.0);
-        Translation2d frPos = new Translation2d( wheelBaseM[0] / 2.0, -wheelBaseM[1] / 2.0);
-        Translation2d blPos = new Translation2d(-wheelBaseM[0] / 2.0,  wheelBaseM[1] / 2.0);
-        Translation2d brPos = new Translation2d(-wheelBaseM[0] / 2.0, -wheelBaseM[1] / 2.0);
+    // Module positions derived from wheel base (center = 0,0)
+    Translation2d flPos = new Translation2d(wheelBaseM[0] / 2.0, wheelBaseM[1] / 2.0);
+    Translation2d frPos = new Translation2d(wheelBaseM[0] / 2.0, -wheelBaseM[1] / 2.0);
+    Translation2d blPos = new Translation2d(-wheelBaseM[0] / 2.0, wheelBaseM[1] / 2.0);
+    Translation2d brPos = new Translation2d(-wheelBaseM[0] / 2.0, -wheelBaseM[1] / 2.0);
 
-        kinematics = new SwerveDriveKinematics(flPos, frPos, blPos, brPos);
-        poseEstimator = new SwerveDrivePoseEstimator(
+    kinematics = new SwerveDriveKinematics(flPos, frPos, blPos, brPos);
+    poseEstimator =
+        new SwerveDrivePoseEstimator(
             kinematics,
             getYaw(),
             getModulePositions(),
             new Pose2d(),
-            MatBuilder.fill(Nat.N3(), Nat.N1(),
+            MatBuilder.fill(
+                Nat.N3(),
+                Nat.N1(),
                 SwerveConstants.ODOMETRY_STD_DEV_X,
                 SwerveConstants.ODOMETRY_STD_DEV_Y,
                 SwerveConstants.ODOMETRY_STD_DEV_THETA),
-            MatBuilder.fill(Nat.N3(), Nat.N1(),
+            MatBuilder.fill(
+                Nat.N3(),
+                Nat.N1(),
                 VisionConstants.VISION_STD_DEV_X,
                 VisionConstants.VISION_STD_DEV_Y,
-                VisionConstants.VISION_STD_DEV_THETA)
-        );
+                VisionConstants.VISION_STD_DEV_THETA));
 
-        // Heading PID — continuous input handles 0/2π wrap cleanly
-        this.headingPID = new PIDController(headingPID[0], headingPID[1], headingPID[2]);
-        this.headingPID.enableContinuousInput(-Math.PI, Math.PI);
-        this.headingPID.setTolerance(Units.degToRad(1.0));
+    // Heading PID — continuous input handles 0/2π wrap cleanly
+    this.headingPID = new PIDController(headingPID[0], headingPID[1], headingPID[2]);
+    this.headingPID.enableContinuousInput(-Math.PI, Math.PI);
+    this.headingPID.setTolerance(Units.degToRad(1.0));
 
-        headingKpTunable  = Dashboard.tunable("Drive/HeadingPID/kP", headingPID[0]);
-        headingKiTunable  = Dashboard.tunable("Drive/HeadingPID/kI", headingPID[1]);
-        headingKdTunable  = Dashboard.tunable("Drive/HeadingPID/kD", headingPID[2]);
-        blendAlphaTunable = Dashboard.tunable("Drive/Blend Alpha", blendAlpha);
+    headingKpTunable = Dashboard.tunable("Drive/HeadingPID/kP", headingPID[0]);
+    headingKiTunable = Dashboard.tunable("Drive/HeadingPID/kI", headingPID[1]);
+    headingKdTunable = Dashboard.tunable("Drive/HeadingPID/kD", headingPID[2]);
+    blendAlphaTunable = Dashboard.tunable("Drive/Blend Alpha", blendAlpha);
 
-        publishGeometry();
+    publishGeometry();
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // periodic — runs every 20ms
+  // ─────────────────────────────────────────────────────────────────────────
+
+  @Override
+  public void simulationPeriodic() {
+    for (SwerveModule m : modules) m.simulationPeriodic();
+  }
+
+  @Override
+  public void periodic() {
+    // While disabled, keep each steer encoder in sync with its absolute encoder
+    // (recovers a seed lost at boot, follows wheels turned by hand).
+    if (RobotState.isDisabled()) {
+      for (SwerveModule m : modules) m.syncSteerToAbsolute();
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // periodic — runs every 20ms
-    // ─────────────────────────────────────────────────────────────────────────
+    poseEstimator.update(getYaw(), getModulePositions());
 
-    @Override
-    public void simulationPeriodic() {
-        for (SwerveModule m : modules) m.simulationPeriodic();
+    // Write latest estimated pose into the ring buffer for getPoseAtTime()
+    double now = Timer.getTimestamp();
+    poseHistory[poseHistoryHead] = poseEstimator.getEstimatedPosition();
+    poseHistoryTimestamps[poseHistoryHead] = now;
+    poseHistoryHead = (poseHistoryHead + 1) % POSE_HISTORY_SIZE;
+    double dt = Math.max(now - prevTimestamp, 1e-4);
+    prevTimestamp = now;
+
+    currentState = computeOdometryState(dt);
+
+    // Live-tune heading PID from dashboard
+    double kP = headingKpTunable.get();
+    double kI = headingKiTunable.get();
+    double kD = headingKdTunable.get();
+    if (kP != headingPID.getP() || kI != headingPID.getI() || kD != headingPID.getD()) {
+      headingPID.setPID(kP, kI, kD);
     }
 
-    @Override
-    public void periodic() {
-        // While disabled, keep each steer encoder in sync with its absolute encoder
-        // (recovers a seed lost at boot, follows wheels turned by hand).
-        if (RobotState.isDisabled()) {
-            for (SwerveModule m : modules) m.syncSteerToAbsolute();
-        }
+    blendAlpha = blendAlphaTunable.get();
 
-        poseEstimator.update(getYaw(), getModulePositions());
+    Dashboard.log("Drive/HeadingLock Active", headingLockActive);
+    headingLockActive = false; // reset; drivePointAt() sets it if called this loop
 
-        // Write latest estimated pose into the ring buffer for getPoseAtTime()
-        double now = Timer.getTimestamp();
-        poseHistory[poseHistoryHead]           = poseEstimator.getEstimatedPosition();
-        poseHistoryTimestamps[poseHistoryHead] = now;
-        poseHistoryHead = (poseHistoryHead + 1) % POSE_HISTORY_SIZE;
-        double dt  = Math.max(now - prevTimestamp, 1e-4);
-        prevTimestamp = now;
+    publishTelemetry();
+  }
 
-        currentState = computeOdometryState(dt);
+  // ─────────────────────────────────────────────────────────────────────────
+  // Drive API
+  // ─────────────────────────────────────────────────────────────────────────
 
-        // Live-tune heading PID from dashboard
-        double kP = headingKpTunable.get();
-        double kI = headingKiTunable.get();
-        double kD = headingKdTunable.get();
-        if (kP != headingPID.getP() || kI != headingPID.getI() || kD != headingPID.getD()) {
-            headingPID.setPID(kP, kI, kD);
-        }
+  /** Normal driver-controlled drive. Accepts a DriveInput built with ft/s values by TeleopDrive. */
+  public void drive(DriveInput input) {
+    headingLockActive = false;
+    commandedCoR = input.getCenterOfRotation();
+    ChassisVelocities fieldRelative =
+        new ChassisVelocities(input.getVxMps(), input.getVyMps(), input.getOmegaRadps())
+            .toRobotRelative(getYaw());
+    commandModules(fieldRelative, input.getCenterOfRotation());
+  }
 
-        blendAlpha = blendAlphaTunable.get();
+  /**
+   * Point-at-target drive. Driver controls translation; heading PID controls omega. The omega field
+   * of DriveInput is ignored.
+   *
+   * @param input Driver translation (vx/vy used; omega ignored)
+   * @param targetFeetX Field target X in FEET
+   * @param targetFeetY Field target Y in FEET
+   * @param offsetDegrees Heading offset in DEGREES (0 = robot front faces target)
+   */
+  public void drivePointAt(
+      DriveInput input, double targetFeetX, double targetFeetY, double offsetDegrees) {
+    drivePointAt(input, targetFeetX, targetFeetY, offsetDegrees, null);
+  }
 
-        Dashboard.log("Drive/HeadingLock Active", headingLockActive);
-        headingLockActive = false; // reset; drivePointAt() sets it if called this loop
+  /**
+   * Point-at-target drive with optional future-state pose for feedforward.
+   *
+   * @param futureStatePoseM Expected robot pose at shot time (meters). Pass null to use current
+   *     odometry pose. Wire in PhotonVision pose here when ready.
+   */
+  public void drivePointAt(
+      DriveInput input,
+      double targetFeetX,
+      double targetFeetY,
+      double offsetDegrees,
+      Pose2d futureStatePoseM) {
+    headingLockActive = true;
+    commandedCoR = input.getCenterOfRotation();
 
-        publishTelemetry();
-    }
+    double targetXm = Units.fieldFeetToMeters(targetFeetX);
+    double targetYm = Units.fieldFeetToMeters(targetFeetY);
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Drive API
-    // ─────────────────────────────────────────────────────────────────────────
+    Pose2d referencePose = (futureStatePoseM != null) ? futureStatePoseM : getPose();
 
-    /**
-     * Normal driver-controlled drive.
-     * Accepts a DriveInput built with ft/s values by TeleopDrive.
-     */
-    public void drive(DriveInput input) {
-        headingLockActive = false;
-        commandedCoR = input.getCenterOfRotation();
-        ChassisVelocities fieldRelative = new ChassisVelocities(
-            input.getVxMps(), input.getVyMps(), input.getOmegaRadps()).toRobotRelative(getYaw());
-        commandModules(fieldRelative, input.getCenterOfRotation());
-    }
+    double dx = targetXm - referencePose.getX();
+    double dy = targetYm - referencePose.getY();
+    double desiredHeadingRad = Math.atan2(dy, dx) + Units.degToRad(offsetDegrees);
 
-    /**
-     * Point-at-target drive.
-     * Driver controls translation; heading PID controls omega.
-     * The omega field of DriveInput is ignored.
-     *
-     * @param input           Driver translation (vx/vy used; omega ignored)
-     * @param targetFeetX     Field target X in FEET
-     * @param targetFeetY     Field target Y in FEET
-     * @param offsetDegrees   Heading offset in DEGREES (0 = robot front faces target)
-     */
-    public void drivePointAt(DriveInput input, double targetFeetX, double targetFeetY,
-                              double offsetDegrees) {
-        drivePointAt(input, targetFeetX, targetFeetY, offsetDegrees, null);
-    }
-
-    /**
-     * Point-at-target drive with optional future-state pose for feedforward.
-     *
-     * @param futureStatePoseM  Expected robot pose at shot time (meters).
-     *                          Pass null to use current odometry pose.
-     *                          Wire in PhotonVision pose here when ready.
-     */
-    public void drivePointAt(DriveInput input, double targetFeetX, double targetFeetY,
-                              double offsetDegrees, Pose2d futureStatePoseM) {
-        headingLockActive = true;
-        commandedCoR = input.getCenterOfRotation();
-
-        double targetXm = Units.fieldFeetToMeters(targetFeetX);
-        double targetYm = Units.fieldFeetToMeters(targetFeetY);
-
-        Pose2d referencePose = (futureStatePoseM != null) ? futureStatePoseM : getPose();
-
-        double dx = targetXm - referencePose.getX();
-        double dy = targetYm - referencePose.getY();
-        double desiredHeadingRad = Math.atan2(dy, dx) + Units.degToRad(offsetDegrees);
-
-        double omegaCorrection = headingPID.calculate(getYaw().getRadians(), desiredHeadingRad);
-        omegaCorrection = Math.clamp(omegaCorrection,
+    double omegaCorrection = headingPID.calculate(getYaw().getRadians(), desiredHeadingRad);
+    omegaCorrection =
+        Math.clamp(
+            omegaCorrection,
             -SwerveConstants.HEADING_PID_MAX_OMEGA,
-             SwerveConstants.HEADING_PID_MAX_OMEGA);
+            SwerveConstants.HEADING_PID_MAX_OMEGA);
 
-        ChassisVelocities fieldRelative = new ChassisVelocities(
-            input.getVxMps(), input.getVyMps(), omegaCorrection).toRobotRelative(getYaw());
-        commandModules(fieldRelative, input.getCenterOfRotation());
+    ChassisVelocities fieldRelative =
+        new ChassisVelocities(input.getVxMps(), input.getVyMps(), omegaCorrection)
+            .toRobotRelative(getYaw());
+    commandModules(fieldRelative, input.getCenterOfRotation());
 
-        Dashboard.log("Drive/PointAt/Target X (ft)",     targetFeetX);
-        Dashboard.log("Drive/PointAt/Target Y (ft)",     targetFeetY);
-        Dashboard.log("Drive/PointAt/Desired Hdg (deg)", Units.radToDeg(desiredHeadingRad));
-        Dashboard.log("Drive/PointAt/Hdg Error (deg)",   Units.radToDeg(headingPID.getError()));
-        Dashboard.log("Drive/PointAt/At Heading",       headingPID.atSetpoint());
+    Dashboard.log("Drive/PointAt/Target X (ft)", targetFeetX);
+    Dashboard.log("Drive/PointAt/Target Y (ft)", targetFeetY);
+    Dashboard.log("Drive/PointAt/Desired Hdg (deg)", Units.radToDeg(desiredHeadingRad));
+    Dashboard.log("Drive/PointAt/Hdg Error (deg)", Units.radToDeg(headingPID.getError()));
+    Dashboard.log("Drive/PointAt/At Heading", headingPID.atSetpoint());
+  }
+
+  /**
+   * Heading-bounded drive.
+   *
+   * <p>Driver retains full translation and rotation control while the robot heading stays within
+   * [minAbsHeadingDeg, maxAbsHeadingDeg] (field frame, degrees).
+   *
+   * <p>Behavior:
+   *
+   * <ul>
+   *   <li><b>Heading within bounds</b> → passes driver omega through unchanged (full control)
+   *   <li><b>Heading below minDeg</b> → PID-holds to minAbsHeadingDeg (overrides driver omega)
+   *   <li><b>Heading above maxDeg</b> → PID-holds to maxAbsHeadingDeg (overrides driver omega)
+   * </ul>
+   *
+   * <p>Reuses the same headingPID and HEADING_PID_MAX_OMEGA as drivePointAt(). Bounds come from
+   * ShooterOutput.headingBoundsDeg — the range of robot headings within which the turret can reach
+   * the target without exceeding its soft stops.
+   *
+   * @param input Driver translation + omega + CoR.
+   * @param minAbsHeadingDeg Lower heading bound (degrees, field frame).
+   * @param maxAbsHeadingDeg Upper heading bound (degrees, field frame).
+   */
+  public void driveWithHeadingBound(
+      DriveInput input, double minAbsHeadingDeg, double maxAbsHeadingDeg) {
+
+    double currentHeadingDeg = Units.radToDeg(getYaw().getRadians());
+
+    if (currentHeadingDeg < minAbsHeadingDeg || currentHeadingDeg > maxAbsHeadingDeg) {
+      // Outside bounds — PID-hold to the nearer bound
+      headingLockActive = true;
+      commandedCoR = input.getCenterOfRotation();
+
+      double clampedDeg =
+          currentHeadingDeg < minAbsHeadingDeg ? minAbsHeadingDeg : maxAbsHeadingDeg;
+      double desiredRad = Units.degToRad(clampedDeg);
+
+      double omegaCorrection = headingPID.calculate(getYaw().getRadians(), desiredRad);
+      omegaCorrection =
+          Math.clamp(
+              omegaCorrection,
+              -SwerveConstants.HEADING_PID_MAX_OMEGA,
+              SwerveConstants.HEADING_PID_MAX_OMEGA);
+
+      ChassisVelocities fieldRelative =
+          new ChassisVelocities(input.getVxMps(), input.getVyMps(), omegaCorrection)
+              .toRobotRelative(getYaw());
+      commandModules(fieldRelative, input.getCenterOfRotation());
+
+      Dashboard.log("Drive/HeadingBound/InBounds", false);
+    } else {
+      // Within bounds — pass driver omega through unchanged
+      headingLockActive = false;
+      drive(input);
+
+      Dashboard.log("Drive/HeadingBound/InBounds", true);
     }
 
-    /**
-     * Heading-bounded drive.
-     *
-     * <p>Driver retains full translation and rotation control while the robot heading
-     * stays within [minAbsHeadingDeg, maxAbsHeadingDeg] (field frame, degrees).
-     *
-     * <p>Behavior:
-     *
-     * <ul>
-     *   <li><b>Heading within bounds</b> → passes driver omega through unchanged (full control)</li>
-     *   <li><b>Heading below minDeg</b> → PID-holds to minAbsHeadingDeg (overrides driver omega)</li>
-     *   <li><b>Heading above maxDeg</b> → PID-holds to maxAbsHeadingDeg (overrides driver omega)</li>
-     * </ul>
-     *
-     * <p>Reuses the same headingPID and HEADING_PID_MAX_OMEGA as drivePointAt().
-     * Bounds come from ShooterOutput.headingBoundsDeg — the range of robot headings
-     * within which the turret can reach the target without exceeding its soft stops.
-     *
-     * @param input              Driver translation + omega + CoR.
-     * @param minAbsHeadingDeg   Lower heading bound (degrees, field frame).
-     * @param maxAbsHeadingDeg   Upper heading bound (degrees, field frame).
-     */
-    public void driveWithHeadingBound(
-            DriveInput input,
-            double minAbsHeadingDeg,
-            double maxAbsHeadingDeg) {
+    Dashboard.log("Drive/HeadingBound/Min (deg)", minAbsHeadingDeg);
+    Dashboard.log("Drive/HeadingBound/Max (deg)", maxAbsHeadingDeg);
+    Dashboard.log("Drive/HeadingBound/Current (deg)", currentHeadingDeg);
+  }
 
-        double currentHeadingDeg = Units.radToDeg(getYaw().getRadians());
+  /**
+   * X-lock defense — sets all four modules to 45° X brace pattern. No drive speed. Robot resists
+   * being pushed from any direction. Called by XLockCommand every loop while defense button is
+   * held.
+   *
+   * <p>Wheel angles (robot-relative, 0° = robot front):
+   *
+   * <pre>{@code
+   * FL:  45°    FR: -45°
+   *     \           /
+   *      X         X
+   *     /           \
+   * BL: -45°    BR:  45°
+   * }</pre>
+   */
+  public void lockWheelsX() {
+    modules[0].setDesiredState(new SwerveModuleVelocity(0.0, Rotation2d.fromDegrees(45.0))); // FL
+    modules[1].setDesiredState(new SwerveModuleVelocity(0.0, Rotation2d.fromDegrees(-45.0))); // FR
+    modules[2].setDesiredState(new SwerveModuleVelocity(0.0, Rotation2d.fromDegrees(-45.0))); // BL
+    modules[3].setDesiredState(new SwerveModuleVelocity(0.0, Rotation2d.fromDegrees(45.0))); // BR
+  }
 
-        if (currentHeadingDeg < minAbsHeadingDeg || currentHeadingDeg > maxAbsHeadingDeg) {
-            // Outside bounds — PID-hold to the nearer bound
-            headingLockActive = true;
-            commandedCoR = input.getCenterOfRotation();
+  /** Stops all modules — holds current steer angle, sets drive speed to zero */
+  public void stop() {
+    drive(DriveInput.stopped());
+  }
 
-            double clampedDeg = currentHeadingDeg < minAbsHeadingDeg
-                    ? minAbsHeadingDeg
-                    : maxAbsHeadingDeg;
-            double desiredRad = Units.degToRad(clampedDeg);
+  /**
+   * Commands the drivetrain using robot-relative ChassisVelocities. Called exclusively by
+   * PathPlanner via the AutoBuilder lambda — not by driver commands. Unlike drive(), no
+   * field-relative yaw rotation is applied; speeds go straight to modules.
+   *
+   * <p>Note: this is an intentional exception to the DriveInput-only command pattern. PathPlanner
+   * outputs robot-relative speeds directly; routing through DriveInput would require a
+   * coordinate-frame roundtrip for no benefit. See CLAUDE.md.
+   *
+   * @param speeds Robot-relative ChassisVelocities from PathPlanner
+   */
+  public void driveRobotRelative(ChassisVelocities speeds) {
+    commandModules(speeds, new Translation2d());
+  }
 
-            double omegaCorrection = headingPID.calculate(getYaw().getRadians(), desiredRad);
-            omegaCorrection = Math.clamp(omegaCorrection,
-                    -SwerveConstants.HEADING_PID_MAX_OMEGA,
-                     SwerveConstants.HEADING_PID_MAX_OMEGA);
+  /**
+   * Returns current robot-relative ChassisVelocities derived from wheel encoder velocities. Called
+   * exclusively by PathPlanner via the AutoBuilder lambda for its feedback loop.
+   *
+   * @return Robot-relative vx (m/s), vy (m/s), omega (rad/s)
+   */
+  public ChassisVelocities getRobotRelativeSpeeds() {
+    return kinematics.toChassisVelocities(getModuleStates());
+  }
 
-            ChassisVelocities fieldRelative = new ChassisVelocities(
-                    input.getVxMps(), input.getVyMps(), omegaCorrection).toRobotRelative(getYaw());
-            commandModules(fieldRelative, input.getCenterOfRotation());
+  /**
+   * Configures PathPlanner's AutoBuilder using this subsystem's own geometry and state. Call once
+   * from RobotContainer after SwerveDrive is constructed, before any path commands.
+   *
+   * <p>Module positions are recomputed from wheelBaseM — same math as the constructor. All
+   * PathPlanner dependencies are contained within SwerveDrive; RobotContainer remains unaware of
+   * PathPlanner internals.
+   */
+  public void configureForAutoBuilder() {
+    // If PathPlannerLib fails to initialize (bad RobotConfig, library/WPILib
+    // version mismatch), keep the robot running with pathfinding disabled
+    // instead of crashing at startup. Commands that use AutoBuilder check
+    // isPathPlannerAvailable() first.
+    try {
+      Translation2d flPos = new Translation2d(wheelBaseM[0] / 2.0, wheelBaseM[1] / 2.0);
+      Translation2d frPos = new Translation2d(wheelBaseM[0] / 2.0, -wheelBaseM[1] / 2.0);
+      Translation2d blPos = new Translation2d(-wheelBaseM[0] / 2.0, wheelBaseM[1] / 2.0);
+      Translation2d brPos = new Translation2d(-wheelBaseM[0] / 2.0, -wheelBaseM[1] / 2.0);
 
-            Dashboard.log("Drive/HeadingBound/InBounds", false);
-        } else {
-            // Within bounds — pass driver omega through unchanged
-            headingLockActive = false;
-            drive(input);
+      ModuleConfig moduleConfig =
+          new ModuleConfig(
+              Units.inchesToMeters(SwerveConstants.WHEEL_DIAMETER_INCHES / 2.0),
+              PathPlannerConstants.MAX_PATH_VEL_MPS,
+              PathPlannerConstants.WHEEL_COF,
+              DCMotor.getKrakenX60(1),
+              PathPlannerConstants.DRIVE_CURRENT_LIMIT_AMPS,
+              1);
 
-            Dashboard.log("Drive/HeadingBound/InBounds", true);
-        }
+      RobotConfig robotConfig =
+          new RobotConfig(
+              PathPlannerConstants.ROBOT_MASS_KG,
+              PathPlannerConstants.ROBOT_MOI_KGM2,
+              moduleConfig,
+              flPos,
+              frPos,
+              blPos,
+              brPos);
 
-        Dashboard.log("Drive/HeadingBound/Min (deg)", minAbsHeadingDeg);
-        Dashboard.log("Drive/HeadingBound/Max (deg)", maxAbsHeadingDeg);
-        Dashboard.log("Drive/HeadingBound/Current (deg)", currentHeadingDeg);
+      AutoBuilder.configure(
+          this::getPose,
+          this::resetPose,
+          this::getRobotRelativeSpeeds,
+          this::driveRobotRelative,
+          new PPHolonomicDriveController(
+              new PIDConstants(
+                  PathPlannerConstants.TRANSLATION_PID_kP,
+                  PathPlannerConstants.TRANSLATION_PID_kI,
+                  PathPlannerConstants.TRANSLATION_PID_kD),
+              new PIDConstants(
+                  PathPlannerConstants.ROTATION_PID_kP,
+                  PathPlannerConstants.ROTATION_PID_kI,
+                  PathPlannerConstants.ROTATION_PID_kD)),
+          robotConfig,
+          () -> MatchState.getAlliance().filter(a -> a == Alliance.RED).isPresent(),
+          this);
+      pathPlannerAvailable = true;
+    } catch (Throwable t) {
+      pathPlannerAvailable = false;
+      pathPlannerAlert.setText("PathPlanner unavailable — pathfinding disabled: " + t);
+      pathPlannerAlert.set(true);
+      DriverStationErrors.reportError(
+          "PathPlanner failed to initialize — pathfinding disabled: " + t, false);
+    }
+  }
+
+  /** False if PathPlannerLib failed to initialize; AutoBuilder must not be used. */
+  public boolean isPathPlannerAvailable() {
+    return pathPlannerAvailable;
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // Geometry query
+  // ─────────────────────────────────────────────────────────────────────────
+
+  /**
+   * @param key "wheel-base" | "frame-perimeter" | "bumper-perimeter"
+   * @return DimensionResult with .inches[]{x,y} and .meters[]{x,y}, or null.
+   */
+  public DimensionResult getDimension(String key) {
+    switch (key) {
+      case "wheel-base":
+        return new DimensionResult(wheelBaseM[0], wheelBaseM[1]);
+      case "frame-perimeter":
+        return new DimensionResult(framePerimeterM[0], framePerimeterM[1]);
+      case "bumper-perimeter":
+        return new DimensionResult(bumperPerimeterM[0], bumperPerimeterM[1]);
+      default:
+        System.err.println("SwerveDrive.getDimension: unknown key '" + key + "'");
+        return null;
+    }
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // Odometry and pose
+  // ─────────────────────────────────────────────────────────────────────────
+
+  /** Returns the full odometry state from last loop. Safe to call from anywhere. */
+  public DriveOdometryState getOdometryState() {
+    return currentState;
+  }
+
+  public Pose2d getPose() {
+    return poseEstimator.getEstimatedPosition();
+  }
+
+  public Rotation2d getYaw() {
+    // IGyroIO reports CCW positive, matching WPILib's NWU frame
+    return Rotation2d.fromDegrees(gyro.getYawDeg());
+  }
+
+  /**
+   * Returns the estimated robot pose at or nearest to the given FPGA timestamp.
+   *
+   * <p>Linearly interpolates between the two ring-buffer entries that bracket the requested
+   * timestamp. Falls back to the chronologically nearest stored entry if the timestamp is outside
+   * the buffered window (~80 ms at 50 Hz).
+   *
+   * <p>Used by GamePieceVisionSubsystem to back-project game piece detections to field coordinates
+   * at the exact moment the camera frame was captured.
+   *
+   * @param timestampSecs FPGA timestamp of the camera frame (seconds)
+   * @return Robot Pose2d at that time, or nearest available if out of window
+   */
+  public Pose2d getPoseAtTime(double timestampSecs) {
+    // Find how many entries are populated (null check)
+    int filled = 0;
+    for (Pose2d p : poseHistory) {
+      if (p != null) filled++;
+    }
+    if (filled == 0) return getPose(); // buffer not yet populated
+
+    // Collect valid entries in chronological order
+    // Ring buffer reads: start from the oldest entry = current head (next write slot)
+    Pose2d bestPose = null;
+    double bestDelta = Double.MAX_VALUE;
+    Pose2d prevPose = null;
+    double prevTs = 0;
+
+    for (int i = 0; i < POSE_HISTORY_SIZE; i++) {
+      int idx = (poseHistoryHead + i) % POSE_HISTORY_SIZE;
+      Pose2d p = poseHistory[idx];
+      double t = poseHistoryTimestamps[idx];
+      if (p == null) {
+        prevPose = null;
+        continue;
+      }
+
+      // Check if this entry and the previous bracket the requested timestamp
+      if (prevPose != null && prevTs <= timestampSecs && t >= timestampSecs) {
+        double span = t - prevTs;
+        double frac = (span > 1e-6) ? (timestampSecs - prevTs) / span : 0.0;
+        double x = prevPose.getX() + frac * (p.getX() - prevPose.getX());
+        double y = prevPose.getY() + frac * (p.getY() - prevPose.getY());
+        double h =
+            prevPose.getRotation().getRadians()
+                + frac * (p.getRotation().getRadians() - prevPose.getRotation().getRadians());
+        return new Pose2d(x, y, new Rotation2d(h));
+      }
+
+      // Track nearest entry in case we need to fall back
+      double delta = Math.abs(t - timestampSecs);
+      if (delta < bestDelta) {
+        bestDelta = delta;
+        bestPose = p;
+      }
+
+      prevPose = p;
+      prevTs = t;
     }
 
-    /**
-     * X-lock defense — sets all four modules to 45° X brace pattern.
-     * No drive speed. Robot resists being pushed from any direction.
-     * Called by XLockCommand every loop while defense button is held.
-     *
-     * <p>Wheel angles (robot-relative, 0° = robot front):
-     *
-     * <pre>{@code
-     * FL:  45°    FR: -45°
-     *     \           /
-     *      X         X
-     *     /           \
-     * BL: -45°    BR:  45°
-     * }</pre>
-     */
-    public void lockWheelsX() {
-        modules[0].setDesiredState(new SwerveModuleVelocity(0.0, Rotation2d.fromDegrees( 45.0))); // FL
-        modules[1].setDesiredState(new SwerveModuleVelocity(0.0, Rotation2d.fromDegrees(-45.0))); // FR
-        modules[2].setDesiredState(new SwerveModuleVelocity(0.0, Rotation2d.fromDegrees(-45.0))); // BL
-        modules[3].setDesiredState(new SwerveModuleVelocity(0.0, Rotation2d.fromDegrees( 45.0))); // BR
+    // Timestamp outside window — return nearest stored entry
+    return bestPose != null ? bestPose : getPose();
+  }
+
+  public boolean isPointedAtTarget() {
+    return headingPID.atSetpoint();
+  }
+
+  public boolean isHeadingLockActive() {
+    return headingLockActive;
+  }
+
+  public void resetPose(Pose2d pose) {
+    poseEstimator.resetPosition(getYaw(), getModulePositions(), pose);
+  }
+
+  /**
+   * Injects a vision-derived pose measurement into the Kalman filter. Called from
+   * RobotContainer.updatePoseEstimator() every loop when vision has a fresh pose. Std devs are
+   * scaled by tag count — more tags = higher trust = lower std devs.
+   *
+   * @param pose 2D robot pose from PhotonVision (meters, field-relative)
+   * @param timestampSecs FPGA timestamp of the frame the estimate came from
+   * @param tagCount Number of AprilTags used to produce this estimate
+   */
+  public void addVisionMeasurement(Pose2d pose, double timestampSecs, int tagCount) {
+    int idx = Math.min(tagCount - 1, VisionConstants.VISION_STD_DEV_TAG_SCALE.length - 1);
+    double scale = VisionConstants.VISION_STD_DEV_TAG_SCALE[idx];
+    poseEstimator.addVisionMeasurement(
+        pose,
+        timestampSecs,
+        MatBuilder.fill(
+            Nat.N3(),
+            Nat.N1(),
+            VisionConstants.VISION_STD_DEV_X * scale,
+            VisionConstants.VISION_STD_DEV_Y * scale,
+            VisionConstants.VISION_STD_DEV_THETA * scale));
+  }
+
+  public void zeroYaw() {
+    gyro.setYawDeg(0.0);
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // Internal helpers
+  // ─────────────────────────────────────────────────────────────────────────
+
+  private void commandModules(ChassisVelocities speeds, Translation2d cor) {
+    lastCommandedSpeeds = speeds;
+    SwerveModuleVelocity[] desired = kinematics.toSwerveModuleVelocities(speeds, cor);
+    // 2027: desaturate and optimize return new objects instead of mutating
+    desired =
+        SwerveDriveKinematics.desaturateWheelVelocities(
+            desired, SwerveConstants.MAX_DRIVE_SPEED_MPS);
+    for (int i = 0; i < modules.length; i++) {
+      desired[i] = desired[i].optimize(modules[i].getState().angle);
+      modules[i].setDesiredState(desired[i]);
     }
+  }
 
-    /** Stops all modules — holds current steer angle, sets drive speed to zero */
-    public void stop() {
-        drive(DriveInput.stopped());
-    }
+  private SwerveModulePosition[] getModulePositions() {
+    SwerveModulePosition[] p = new SwerveModulePosition[modules.length];
+    for (int i = 0; i < modules.length; i++) p[i] = modules[i].getPosition();
+    return p;
+  }
 
-    /**
-     * Commands the drivetrain using robot-relative ChassisVelocities.
-     * Called exclusively by PathPlanner via the AutoBuilder lambda — not by driver commands.
-     * Unlike drive(), no field-relative yaw rotation is applied; speeds go straight to modules.
-     *
-     * <p>Note: this is an intentional exception to the DriveInput-only command pattern.
-     * PathPlanner outputs robot-relative speeds directly; routing through DriveInput would
-     * require a coordinate-frame roundtrip for no benefit. See CLAUDE.md.
-     *
-     * @param speeds Robot-relative ChassisVelocities from PathPlanner
-     */
-    public void driveRobotRelative(ChassisVelocities speeds) {
-        commandModules(speeds, new Translation2d());
-    }
+  private SwerveModuleVelocity[] getModuleStates() {
+    SwerveModuleVelocity[] s = new SwerveModuleVelocity[modules.length];
+    for (int i = 0; i < modules.length; i++) s[i] = modules[i].getState();
+    return s;
+  }
 
-    /**
-     * Returns current robot-relative ChassisVelocities derived from wheel encoder velocities.
-     * Called exclusively by PathPlanner via the AutoBuilder lambda for its feedback loop.
-     *
-     * @return Robot-relative vx (m/s), vy (m/s), omega (rad/s)
-     */
-    public ChassisVelocities getRobotRelativeSpeeds() {
-        return kinematics.toChassisVelocities(getModuleStates());
-    }
+  // ─────────────────────────────────────────────────────────────────────────
+  // Odometry state computation
+  // ─────────────────────────────────────────────────────────────────────────
 
-    /**
-     * Configures PathPlanner's AutoBuilder using this subsystem's own geometry and state.
-     * Call once from RobotContainer after SwerveDrive is constructed, before any path commands.
-     *
-     * <p>Module positions are recomputed from wheelBaseM — same math as the constructor.
-     * All PathPlanner dependencies are contained within SwerveDrive; RobotContainer
-     * remains unaware of PathPlanner internals.
-     */
-    public void configureForAutoBuilder() {
-        // If PathPlannerLib fails to initialize (bad RobotConfig, library/WPILib
-        // version mismatch), keep the robot running with pathfinding disabled
-        // instead of crashing at startup. Commands that use AutoBuilder check
-        // isPathPlannerAvailable() first.
-        try {
-            Translation2d flPos = new Translation2d( wheelBaseM[0] / 2.0,  wheelBaseM[1] / 2.0);
-            Translation2d frPos = new Translation2d( wheelBaseM[0] / 2.0, -wheelBaseM[1] / 2.0);
-            Translation2d blPos = new Translation2d(-wheelBaseM[0] / 2.0,  wheelBaseM[1] / 2.0);
-            Translation2d brPos = new Translation2d(-wheelBaseM[0] / 2.0, -wheelBaseM[1] / 2.0);
+  private DriveOdometryState computeOdometryState(double dt) {
+    ChassisVelocities enc = kinematics.toChassisVelocities(getModuleStates());
+    double encVx = enc.vx;
+    double encVy = enc.vy;
+    double encLinVelMag = Math.hypot(encVx, encVy);
+    double encLinVelHdg = Math.atan2(encVy, encVx);
+    double encAccelVx = (encVx - prevLinVelX) / dt;
+    double encAccelVy = (encVy - prevLinVelY) / dt;
+    double encLinAccel = (encLinVelMag - prevLinVelMag) / dt;
+    double encLinAccelHdg = Math.atan2(encAccelVy, encAccelVx);
+    double encAngVel = enc.omega;
+    double encAngAccel = (encAngVel - prevAngVel) / dt;
 
-            ModuleConfig moduleConfig = new ModuleConfig(
-                Units.inchesToMeters(SwerveConstants.WHEEL_DIAMETER_INCHES / 2.0),
-                PathPlannerConstants.MAX_PATH_VEL_MPS,
-                PathPlannerConstants.WHEEL_COF,
-                DCMotor.getKrakenX60(1),
-                PathPlannerConstants.DRIVE_CURRENT_LIMIT_AMPS,
-                1
-            );
+    double corX = commandedCoR.getX();
+    double corY = commandedCoR.getY();
+    double corVx = (corX - prevCorX) / dt;
+    double corVy = (corY - prevCorY) / dt;
+    double corAx = (corVx - prevCorVelX) / dt;
+    double corAy = (corVy - prevCorVelY) / dt;
 
-            RobotConfig robotConfig = new RobotConfig(
-                PathPlannerConstants.ROBOT_MASS_KG,
-                PathPlannerConstants.ROBOT_MOI_KGM2,
-                moduleConfig,
-                flPos, frPos, blPos, brPos
-            );
+    DriveOdometryState.Bucket encBucket =
+        new DriveOdometryState.Bucket(
+            encLinVelMag,
+            encLinVelHdg,
+            encLinAccel,
+            encLinAccelHdg,
+            encAngVel,
+            encAngAccel,
+            new double[] {corX, corY},
+            new double[] {corVx, corVy},
+            new double[] {corAx, corAy});
 
-            AutoBuilder.configure(
-                this::getPose,
-                this::resetPose,
-                this::getRobotRelativeSpeeds,
-                this::driveRobotRelative,
-                new PPHolonomicDriveController(
-                    new PIDConstants(PathPlannerConstants.TRANSLATION_PID_kP,
-                                     PathPlannerConstants.TRANSLATION_PID_kI,
-                                     PathPlannerConstants.TRANSLATION_PID_kD),
-                    new PIDConstants(PathPlannerConstants.ROTATION_PID_kP,
-                                     PathPlannerConstants.ROTATION_PID_kI,
-                                     PathPlannerConstants.ROTATION_PID_kD)
-                ),
-                robotConfig,
-                () -> MatchState.getAlliance()
-                        .filter(a -> a == Alliance.RED)
-                        .isPresent(),
-                this
-            );
-            pathPlannerAvailable = true;
-        } catch (Throwable t) {
-            pathPlannerAvailable = false;
-            pathPlannerAlert.setText("PathPlanner unavailable — pathfinding disabled: " + t);
-            pathPlannerAlert.set(true);
-            DriverStationErrors.reportError(
-                "PathPlanner failed to initialize — pathfinding disabled: " + t, false);
-        }
-    }
+    // IGyroIO: yaw rate in deg/s, acceleration in g
+    double imuAngVelRad = Math.toRadians(gyro.getYawRateDps());
+    double imuAngAccel = (imuAngVelRad - prevImuAngVel) / dt;
+    double imuAxMs2 = gyro.getAccelXG() * 9.81;
+    double imuAyMs2 = gyro.getAccelYG() * 9.81;
+    double imuLinAccelMag = Math.hypot(imuAxMs2, imuAyMs2);
+    double imuLinAccelHdg = Math.atan2(imuAyMs2, imuAxMs2);
+    double imuLinVelX = prevLinVelX + imuAxMs2 * dt;
+    double imuLinVelY = prevLinVelY + imuAyMs2 * dt;
+    double imuLinVelMag = Math.hypot(imuLinVelX, imuLinVelY);
+    double imuLinVelHdg = Math.atan2(imuLinVelY, imuLinVelX);
 
-    /** False if PathPlannerLib failed to initialize; AutoBuilder must not be used. */
-    public boolean isPathPlannerAvailable() { return pathPlannerAvailable; }
+    DriveOdometryState.Bucket imuBucket =
+        new DriveOdometryState.Bucket(
+            imuLinVelMag,
+            imuLinVelHdg,
+            imuLinAccelMag,
+            imuLinAccelHdg,
+            imuAngVelRad,
+            imuAngAccel,
+            new double[] {corX, corY},
+            new double[] {corVx, corVy},
+            new double[] {corAx, corAy});
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Geometry query
-    // ─────────────────────────────────────────────────────────────────────────
-
-    /**
-     * @param key  "wheel-base" | "frame-perimeter" | "bumper-perimeter"
-     * @return DimensionResult with .inches[]{x,y} and .meters[]{x,y}, or null.
-     */
-    public DimensionResult getDimension(String key) {
-        switch (key) {
-            case "wheel-base":       return new DimensionResult(wheelBaseM[0],       wheelBaseM[1]);
-            case "frame-perimeter":  return new DimensionResult(framePerimeterM[0],  framePerimeterM[1]);
-            case "bumper-perimeter": return new DimensionResult(bumperPerimeterM[0], bumperPerimeterM[1]);
-            default:
-                System.err.println("SwerveDrive.getDimension: unknown key '" + key + "'");
-                return null;
-        }
-    }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // Odometry and pose
-    // ─────────────────────────────────────────────────────────────────────────
-
-    /** Returns the full odometry state from last loop. Safe to call from anywhere. */
-    public DriveOdometryState getOdometryState() { return currentState; }
-
-    public Pose2d    getPose()              { return poseEstimator.getEstimatedPosition(); }
-    public Rotation2d getYaw() {
-        // IGyroIO reports CCW positive, matching WPILib's NWU frame
-        return Rotation2d.fromDegrees(gyro.getYawDeg());
-    }
-
-    /**
-     * Returns the estimated robot pose at or nearest to the given FPGA timestamp.
-     *
-     * <p>Linearly interpolates between the two ring-buffer entries that bracket the
-     * requested timestamp. Falls back to the chronologically nearest stored entry
-     * if the timestamp is outside the buffered window (~80 ms at 50 Hz).
-     *
-     * <p>Used by GamePieceVisionSubsystem to back-project game piece detections to
-     * field coordinates at the exact moment the camera frame was captured.
-     *
-     * @param timestampSecs  FPGA timestamp of the camera frame (seconds)
-     * @return  Robot Pose2d at that time, or nearest available if out of window
-     */
-    public Pose2d getPoseAtTime(double timestampSecs) {
-        // Find how many entries are populated (null check)
-        int filled = 0;
-        for (Pose2d p : poseHistory) { if (p != null) filled++; }
-        if (filled == 0) return getPose();   // buffer not yet populated
-
-        // Collect valid entries in chronological order
-        // Ring buffer reads: start from the oldest entry = current head (next write slot)
-        Pose2d  bestPose  = null;
-        double  bestDelta = Double.MAX_VALUE;
-        Pose2d  prevPose  = null;
-        double  prevTs    = 0;
-
-        for (int i = 0; i < POSE_HISTORY_SIZE; i++) {
-            int idx = (poseHistoryHead + i) % POSE_HISTORY_SIZE;
-            Pose2d p = poseHistory[idx];
-            double t = poseHistoryTimestamps[idx];
-            if (p == null) { prevPose = null; continue; }
-
-            // Check if this entry and the previous bracket the requested timestamp
-            if (prevPose != null && prevTs <= timestampSecs && t >= timestampSecs) {
-                double span = t - prevTs;
-                double frac = (span > 1e-6) ? (timestampSecs - prevTs) / span : 0.0;
-                double x = prevPose.getX()                 + frac * (p.getX()                 - prevPose.getX());
-                double y = prevPose.getY()                 + frac * (p.getY()                 - prevPose.getY());
-                double h = prevPose.getRotation().getRadians()
-                           + frac * (p.getRotation().getRadians() - prevPose.getRotation().getRadians());
-                return new Pose2d(x, y, new Rotation2d(h));
-            }
-
-            // Track nearest entry in case we need to fall back
-            double delta = Math.abs(t - timestampSecs);
-            if (delta < bestDelta) { bestDelta = delta; bestPose = p; }
-
-            prevPose = p;
-            prevTs   = t;
-        }
-
-        // Timestamp outside window — return nearest stored entry
-        return bestPose != null ? bestPose : getPose();
-    }
-    public boolean   isPointedAtTarget()   { return headingPID.atSetpoint(); }
-    public boolean   isHeadingLockActive() { return headingLockActive; }
-
-    public void resetPose(Pose2d pose) {
-        poseEstimator.resetPosition(getYaw(), getModulePositions(), pose);
-    }
-
-    /**
-     * Injects a vision-derived pose measurement into the Kalman filter.
-     * Called from RobotContainer.updatePoseEstimator() every loop when vision has a fresh pose.
-     * Std devs are scaled by tag count — more tags = higher trust = lower std devs.
-     *
-     * @param pose            2D robot pose from PhotonVision (meters, field-relative)
-     * @param timestampSecs   FPGA timestamp of the frame the estimate came from
-     * @param tagCount        Number of AprilTags used to produce this estimate
-     */
-    public void addVisionMeasurement(Pose2d pose, double timestampSecs, int tagCount) {
-        int idx = Math.min(tagCount - 1, VisionConstants.VISION_STD_DEV_TAG_SCALE.length - 1);
-        double scale = VisionConstants.VISION_STD_DEV_TAG_SCALE[idx];
-        poseEstimator.addVisionMeasurement(
-            pose,
-            timestampSecs,
-            MatBuilder.fill(Nat.N3(), Nat.N1(),
-                VisionConstants.VISION_STD_DEV_X     * scale,
-                VisionConstants.VISION_STD_DEV_Y     * scale,
-                VisionConstants.VISION_STD_DEV_THETA * scale)
-        );
-    }
-
-    public void zeroYaw() { gyro.setYawDeg(0.0); }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // Internal helpers
-    // ─────────────────────────────────────────────────────────────────────────
-
-    private void commandModules(ChassisVelocities speeds, Translation2d cor) {
-        lastCommandedSpeeds = speeds;
-        SwerveModuleVelocity[] desired = kinematics.toSwerveModuleVelocities(speeds, cor);
-        // 2027: desaturate and optimize return new objects instead of mutating
-        desired = SwerveDriveKinematics.desaturateWheelVelocities(desired, SwerveConstants.MAX_DRIVE_SPEED_MPS);
-        for (int i = 0; i < modules.length; i++) {
-            desired[i] = desired[i].optimize(modules[i].getState().angle);
-            modules[i].setDesiredState(desired[i]);
-        }
-    }
-
-    private SwerveModulePosition[] getModulePositions() {
-        SwerveModulePosition[] p = new SwerveModulePosition[modules.length];
-        for (int i = 0; i < modules.length; i++) p[i] = modules[i].getPosition();
-        return p;
-    }
-
-    private SwerveModuleVelocity[] getModuleStates() {
-        SwerveModuleVelocity[] s = new SwerveModuleVelocity[modules.length];
-        for (int i = 0; i < modules.length; i++) s[i] = modules[i].getState();
-        return s;
-    }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // Odometry state computation
-    // ─────────────────────────────────────────────────────────────────────────
-
-    private DriveOdometryState computeOdometryState(double dt) {
-        ChassisVelocities enc = kinematics.toChassisVelocities(getModuleStates());
-        double encVx         = enc.vx;
-        double encVy         = enc.vy;
-        double encLinVelMag  = Math.hypot(encVx, encVy);
-        double encLinVelHdg  = Math.atan2(encVy, encVx);
-        double encAccelVx    = (encVx - prevLinVelX) / dt;
-        double encAccelVy    = (encVy - prevLinVelY) / dt;
-        double encLinAccel   = (encLinVelMag - prevLinVelMag) / dt;
-        double encLinAccelHdg = Math.atan2(encAccelVy, encAccelVx);
-        double encAngVel     = enc.omega;
-        double encAngAccel   = (encAngVel - prevAngVel) / dt;
-
-        double corX   = commandedCoR.getX();
-        double corY   = commandedCoR.getY();
-        double corVx  = (corX - prevCorX) / dt;
-        double corVy  = (corY - prevCorY) / dt;
-        double corAx  = (corVx - prevCorVelX) / dt;
-        double corAy  = (corVy - prevCorVelY) / dt;
-
-        DriveOdometryState.Bucket encBucket = new DriveOdometryState.Bucket(
-            encLinVelMag, encLinVelHdg, encLinAccel, encLinAccelHdg,
-            encAngVel, encAngAccel,
-            new double[]{corX, corY}, new double[]{corVx, corVy}, new double[]{corAx, corAy}
-        );
-
-        // IGyroIO: yaw rate in deg/s, acceleration in g
-        double imuAngVelRad   = Math.toRadians(gyro.getYawRateDps());
-        double imuAngAccel    = (imuAngVelRad - prevImuAngVel) / dt;
-        double imuAxMs2       = gyro.getAccelXG() * 9.81;
-        double imuAyMs2       = gyro.getAccelYG() * 9.81;
-        double imuLinAccelMag = Math.hypot(imuAxMs2, imuAyMs2);
-        double imuLinAccelHdg = Math.atan2(imuAyMs2, imuAxMs2);
-        double imuLinVelX     = prevLinVelX + imuAxMs2 * dt;
-        double imuLinVelY     = prevLinVelY + imuAyMs2 * dt;
-        double imuLinVelMag   = Math.hypot(imuLinVelX, imuLinVelY);
-        double imuLinVelHdg   = Math.atan2(imuLinVelY, imuLinVelX);
-
-        DriveOdometryState.Bucket imuBucket = new DriveOdometryState.Bucket(
-            imuLinVelMag, imuLinVelHdg, imuLinAccelMag, imuLinAccelHdg,
-            imuAngVelRad, imuAngAccel,
-            new double[]{corX, corY}, new double[]{corVx, corVy}, new double[]{corAx, corAy}
-        );
-
-        double a = blendAlpha;
-        DriveOdometryState.Bucket blended = new DriveOdometryState.Bucket(
-            a * encLinVelMag  + (1-a) * imuLinVelMag,
+    double a = blendAlpha;
+    DriveOdometryState.Bucket blended =
+        new DriveOdometryState.Bucket(
+            a * encLinVelMag + (1 - a) * imuLinVelMag,
             blendAngle(encLinVelHdg, imuLinVelHdg, a),
-            a * encLinAccel   + (1-a) * imuLinAccelMag,
+            a * encLinAccel + (1 - a) * imuLinAccelMag,
             blendAngle(encLinAccelHdg, imuLinAccelHdg, a),
-            (1-a) * imuAngVelRad + a * encAngVel,
-            (1-a) * imuAngAccel  + a * encAngAccel,
-            new double[]{corX, corY}, new double[]{corVx, corVy}, new double[]{corAx, corAy}
-        );
+            (1 - a) * imuAngVelRad + a * encAngVel,
+            (1 - a) * imuAngAccel + a * encAngAccel,
+            new double[] {corX, corY},
+            new double[] {corVx, corVy},
+            new double[] {corAx, corAy});
 
-        prevLinVelMag = encLinVelMag; prevLinVelX = encVx; prevLinVelY = encVy;
-        prevAngVel    = encAngVel;    prevImuAngVel = imuAngVelRad;
-        prevCorX = corX; prevCorY = corY; prevCorVelX = corVx; prevCorVelY = corVy;
+    prevLinVelMag = encLinVelMag;
+    prevLinVelX = encVx;
+    prevLinVelY = encVy;
+    prevAngVel = encAngVel;
+    prevImuAngVel = imuAngVelRad;
+    prevCorX = corX;
+    prevCorY = corY;
+    prevCorVelX = corVx;
+    prevCorVelY = corVy;
 
-        return new DriveOdometryState(encBucket, imuBucket, blended, Timer.getTimestamp());
-    }
+    return new DriveOdometryState(encBucket, imuBucket, blended, Timer.getTimestamp());
+  }
 
-    private double blendAngle(double a1, double a2, double alpha) {
-        double diff = a2 - a1;
-        while (diff >  Math.PI) diff -= 2 * Math.PI;
-        while (diff < -Math.PI) diff += 2 * Math.PI;
-        return a1 + alpha * diff;
-    }
+  private double blendAngle(double a1, double a2, double alpha) {
+    double diff = a2 - a1;
+    while (diff > Math.PI) diff -= 2 * Math.PI;
+    while (diff < -Math.PI) diff += 2 * Math.PI;
+    return a1 + alpha * diff;
+  }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Telemetry
-    // ─────────────────────────────────────────────────────────────────────────
+  // ─────────────────────────────────────────────────────────────────────────
+  // Telemetry
+  // ─────────────────────────────────────────────────────────────────────────
 
-    private void publishGeometry() {
-        Dashboard.log("Drive/Geometry/WheelBase X (in)",  Units.metersToInches(wheelBaseM[0]));
-        Dashboard.log("Drive/Geometry/WheelBase Y (in)",  Units.metersToInches(wheelBaseM[1]));
-        Dashboard.log("Drive/Geometry/Frame X (in)",      Units.metersToInches(framePerimeterM[0]));
-        Dashboard.log("Drive/Geometry/Frame Y (in)",      Units.metersToInches(framePerimeterM[1]));
-        Dashboard.log("Drive/Geometry/Bumper X (in)",     Units.metersToInches(bumperPerimeterM[0]));
-        Dashboard.log("Drive/Geometry/Bumper Y (in)",     Units.metersToInches(bumperPerimeterM[1]));
-        Dashboard.log("Drive/Geometry/WheelBase X (m)",   wheelBaseM[0]);
-        Dashboard.log("Drive/Geometry/WheelBase Y (m)",   wheelBaseM[1]);
-    }
+  private void publishGeometry() {
+    Dashboard.log("Drive/Geometry/WheelBase X (in)", Units.metersToInches(wheelBaseM[0]));
+    Dashboard.log("Drive/Geometry/WheelBase Y (in)", Units.metersToInches(wheelBaseM[1]));
+    Dashboard.log("Drive/Geometry/Frame X (in)", Units.metersToInches(framePerimeterM[0]));
+    Dashboard.log("Drive/Geometry/Frame Y (in)", Units.metersToInches(framePerimeterM[1]));
+    Dashboard.log("Drive/Geometry/Bumper X (in)", Units.metersToInches(bumperPerimeterM[0]));
+    Dashboard.log("Drive/Geometry/Bumper Y (in)", Units.metersToInches(bumperPerimeterM[1]));
+    Dashboard.log("Drive/Geometry/WheelBase X (m)", wheelBaseM[0]);
+    Dashboard.log("Drive/Geometry/WheelBase Y (m)", wheelBaseM[1]);
+  }
 
-    private void publishTelemetry() {
-        Pose2d pose = getPose();
-        Dashboard.log("Drive/Pose X (ft)",   Units.metersToFeet(pose.getX()));
-        Dashboard.log("Drive/Pose Y (ft)",   Units.metersToFeet(pose.getY()));
-        Dashboard.log("Drive/Pose X (m)",    pose.getX());
-        Dashboard.log("Drive/Pose Y (m)",    pose.getY());
-        Dashboard.log("Drive/Heading (deg)", getYaw().getDegrees());
+  private void publishTelemetry() {
+    Pose2d pose = getPose();
+    Dashboard.log("Drive/Pose X (ft)", Units.metersToFeet(pose.getX()));
+    Dashboard.log("Drive/Pose Y (ft)", Units.metersToFeet(pose.getY()));
+    Dashboard.log("Drive/Pose X (m)", pose.getX());
+    Dashboard.log("Drive/Pose Y (m)", pose.getY());
+    Dashboard.log("Drive/Heading (deg)", getYaw().getDegrees());
 
-        DriveOdometryState s = currentState;
-        Dashboard.log("Drive/Blended/LinVel (ft-s)",
-            Units.mpsToFtps(s.blendedState.linearVelocityMagnitude));
-        Dashboard.log("Drive/Blended/AngVel (rad-s)", s.blendedState.angularVelocity);
-        Dashboard.log("Drive/Blended/CoR X (in)",
-            Units.metersToInches(s.blendedState.centerOfRotation[0]));
-        Dashboard.log("Drive/Blended/CoR Y (in)",
-            Units.metersToInches(s.blendedState.centerOfRotation[1]));
+    DriveOdometryState s = currentState;
+    Dashboard.log(
+        "Drive/Blended/LinVel (ft-s)", Units.mpsToFtps(s.blendedState.linearVelocityMagnitude));
+    Dashboard.log("Drive/Blended/AngVel (rad-s)", s.blendedState.angularVelocity);
+    Dashboard.log(
+        "Drive/Blended/CoR X (in)", Units.metersToInches(s.blendedState.centerOfRotation[0]));
+    Dashboard.log(
+        "Drive/Blended/CoR Y (in)", Units.metersToInches(s.blendedState.centerOfRotation[1]));
 
-        for (SwerveModule m : modules) m.publishTelemetry();
-        Dashboard.log("Swerve Drive", swerveWidget);
+    for (SwerveModule m : modules) m.publishTelemetry();
+    Dashboard.log("Swerve Drive", swerveWidget);
 
-        // ── DataLog ───────────────────────────────────────────────────────────
-        RobotLogger.drivePoseX.append(pose.getX());
-        RobotLogger.drivePoseY.append(pose.getY());
-        RobotLogger.drivePoseHeadingDeg.append(getYaw().getDegrees());
+    // ── DataLog ───────────────────────────────────────────────────────────
+    RobotLogger.drivePoseX.append(pose.getX());
+    RobotLogger.drivePoseY.append(pose.getY());
+    RobotLogger.drivePoseHeadingDeg.append(getYaw().getDegrees());
 
-        RobotLogger.driveCommandedVx.append(lastCommandedSpeeds.vx);
-        RobotLogger.driveCommandedVy.append(lastCommandedSpeeds.vy);
-        RobotLogger.driveCommandedOmega.append(lastCommandedSpeeds.omega);
+    RobotLogger.driveCommandedVx.append(lastCommandedSpeeds.vx);
+    RobotLogger.driveCommandedVy.append(lastCommandedSpeeds.vy);
+    RobotLogger.driveCommandedOmega.append(lastCommandedSpeeds.omega);
 
-        ChassisVelocities actual = getRobotRelativeSpeeds();
-        RobotLogger.driveActualVx.append(actual.vx);
-        RobotLogger.driveActualVy.append(actual.vy);
-        RobotLogger.driveActualOmega.append(actual.omega);
+    ChassisVelocities actual = getRobotRelativeSpeeds();
+    RobotLogger.driveActualVx.append(actual.vx);
+    RobotLogger.driveActualVy.append(actual.vy);
+    RobotLogger.driveActualOmega.append(actual.omega);
 
-        RobotLogger.driveEncLinVel.append(s.encoderState.linearVelocityMagnitude);
-        RobotLogger.driveEncAngVel.append(s.encoderState.angularVelocity);
-        RobotLogger.driveEncLinAccel.append(s.encoderState.linearAccelerationMagnitude);
+    RobotLogger.driveEncLinVel.append(s.encoderState.linearVelocityMagnitude);
+    RobotLogger.driveEncAngVel.append(s.encoderState.angularVelocity);
+    RobotLogger.driveEncLinAccel.append(s.encoderState.linearAccelerationMagnitude);
 
-        RobotLogger.driveImuLinVel.append(s.imuState.linearVelocityMagnitude);
-        RobotLogger.driveImuAngVel.append(s.imuState.angularVelocity);
-        RobotLogger.driveImuLinAccel.append(s.imuState.linearAccelerationMagnitude);
+    RobotLogger.driveImuLinVel.append(s.imuState.linearVelocityMagnitude);
+    RobotLogger.driveImuAngVel.append(s.imuState.angularVelocity);
+    RobotLogger.driveImuLinAccel.append(s.imuState.linearAccelerationMagnitude);
 
-        RobotLogger.driveBlendedLinVel.append(s.blendedState.linearVelocityMagnitude);
-        RobotLogger.driveBlendedAngVel.append(s.blendedState.angularVelocity);
-        RobotLogger.driveBlendedLinAccel.append(s.blendedState.linearAccelerationMagnitude);
-    }
+    RobotLogger.driveBlendedLinVel.append(s.blendedState.linearVelocityMagnitude);
+    RobotLogger.driveBlendedAngVel.append(s.blendedState.angularVelocity);
+    RobotLogger.driveBlendedLinAccel.append(s.blendedState.linearAccelerationMagnitude);
+  }
 
-    /// Module angles and speeds in the layout Elastic's "SwerveDrive" widget reads.
-    private final TelemetryLoggable swerveWidget = new TelemetryLoggable() {
+  /// Module angles and speeds in the layout Elastic's "SwerveDrive" widget reads.
+  private final TelemetryLoggable swerveWidget =
+      new TelemetryLoggable() {
         private final String[] names = {"Front Left", "Front Right", "Back Left", "Back Right"};
 
         @Override
         public void logTo(TelemetryTable table) {
-            for (int i = 0; i < modules.length; i++) {
-                SwerveModuleVelocity state = modules[i].getState();
-                table.log(names[i] + " Angle",    state.angle.getDegrees());
-                table.log(names[i] + " Velocity", state.velocity);
-            }
-            table.log("Robot Angle", getYaw().getDegrees());
+          for (int i = 0; i < modules.length; i++) {
+            SwerveModuleVelocity state = modules[i].getState();
+            table.log(names[i] + " Angle", state.angle.getDegrees());
+            table.log(names[i] + " Velocity", state.velocity);
+          }
+          table.log("Robot Angle", getYaw().getDegrees());
         }
 
         @Override
-        public String getTelemetryType() { return "SwerveDrive"; }
-    };
+        public String getTelemetryType() {
+          return "SwerveDrive";
+        }
+      };
 }
